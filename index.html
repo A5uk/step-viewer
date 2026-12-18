@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>STEP 3D 模型查看器</title>
+  <title>STEP 3D 模型查看器 Pro</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#141820" />
   <style>
@@ -16,15 +16,18 @@
       --accent-hover: #2563eb;
       --gold: #f59e0b;
       --danger: #ef4444;
+      --success: #10b981;
+      --purple: #a855f7;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
     html, body { width: 100%; height: 100%; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; background: #141820; color: var(--text); }
     #canvas-wrap { position: fixed; inset: 0; width: 100%; height: 100%; }
-    #canvas-wrap.measuring { cursor: crosshair; }
+    #canvas-wrap.measuring, #canvas-wrap.annotating { cursor: crosshair; }
 
+    /* Top Toolbar */
     .toolbar {
       position: fixed; top: 12px; left: 50%; transform: translateX(-50%);
-      display: flex; align-items: center; gap: 6px; flex-wrap: nowrap;
+      display: flex; align-items: center; gap: 5px; flex-wrap: nowrap;
       padding: 6px 10px; border-radius: 12px;
       background: var(--bg-panel); border: 1px solid var(--border);
       backdrop-filter: blur(12px); box-shadow: 0 8px 28px rgba(0,0,0,0.35);
@@ -33,8 +36,8 @@
     .toolbar::-webkit-scrollbar { height: 4px; }
     .tb-sep { width: 1px; height: 22px; background: var(--border); margin: 0 2px; flex-shrink: 0; }
     .btn {
-      display: inline-flex; align-items: center; gap: 5px;
-      padding: 6px 10px; border-radius: 8px; border: 1px solid transparent;
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 6px 9px; border-radius: 8px; border: 1px solid transparent;
       background: rgba(255,255,255,0.06); color: var(--text);
       font-size: 12px; font-weight: 500; cursor: pointer; white-space: nowrap;
       transition: all 0.15s ease;
@@ -44,15 +47,17 @@
     .btn.primary:hover { background: var(--accent-hover); }
     .btn.active { background: rgba(59,130,246,0.28); border-color: var(--accent); color: #93c5fd; }
     .btn.active-gold { background: rgba(245,158,11,0.24); border-color: var(--gold); color: #fcd34d; }
+    .btn.active-purple { background: rgba(168,85,247,0.25); border-color: var(--purple); color: #d8b4fe; }
     .btn-sm { padding: 4px 8px; font-size: 11px; }
     .btn-icon { padding: 6px 8px; }
     select.tb-select {
       background: rgba(255,255,255,0.08); color: var(--text);
       border: 1px solid var(--border); border-radius: 8px;
-      padding: 5px 8px; font-size: 12px; outline: none; cursor: pointer;
+      padding: 5px 7px; font-size: 12px; outline: none; cursor: pointer;
     }
     select.tb-select option { background: #1c212b; color: var(--text); }
 
+    /* Right Panel */
     .side-panel {
       position: fixed; top: 68px; right: 12px; bottom: 12px; width: 278px;
       display: flex; flex-direction: column; gap: 10px;
@@ -71,12 +76,18 @@
       font-size: 12px; font-weight: 600; cursor: pointer;
     }
     .panel-body { padding: 10px 12px; display: flex; flex-direction: column; gap: 9px; font-size: 12px; }
-    .panel-card.collapsed .panel-body, .panel-card.collapsed .tree-list { display: none; }
+    .panel-card.collapsed .panel-body, .panel-card.collapsed .tree-list, .panel-card.collapsed .tree-actions { display: none; }
     .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .row label { color: var(--text-dim); font-size: 11px; white-space: nowrap; }
     input[type="range"] { flex: 1; accent-color: var(--accent); cursor: pointer; }
     input[type="color"] { width: 24px; height: 22px; border: 1px solid var(--border); border-radius: 4px; background: none; cursor: pointer; padding: 0; }
 
+    /* Part Tree Actions */
+    .tree-actions {
+      display: flex; gap: 5px; padding: 7px 8px;
+      border-bottom: 1px solid var(--border); background: rgba(255,255,255,0.02);
+    }
+    .tree-actions .btn { flex: 1; justify-content: center; padding: 4px 6px; font-size: 11px; }
     .tree-list { overflow-y: auto; padding: 6px; flex: 1; display: flex; flex-direction: column; gap: 3px; }
     .tree-item {
       display: flex; align-items: center; gap: 6px;
@@ -84,45 +95,102 @@
       font-size: 12px; transition: background 0.12s;
     }
     .tree-item:hover { background: rgba(255,255,255,0.08); }
-    .tree-item.selected { background: rgba(59,130,246,0.25); outline: 1px solid rgba(59,130,246,0.6); }
-    .tree-item.hidden-part { opacity: 0.45; }
+    .tree-item.selected { background: rgba(59,130,246,0.28); outline: 1px solid rgba(59,130,246,0.65); }
+    .tree-item.hidden-part { opacity: 0.42; }
+    .tree-item.ghost-part { opacity: 0.68; font-style: italic; }
     .tree-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .tree-color { width: 16px; height: 16px; border: none; border-radius: 4px; cursor: pointer; flex-shrink: 0; background: none; }
     .tree-eye { background: none; border: none; color: var(--text-dim); cursor: pointer; font-size: 13px; padding: 0 2px; }
     .tree-eye:hover { color: var(--text); }
 
-    .measure-panel {
-      position: fixed; top: 68px; left: 12px; width: 265px; max-height: 55vh;
+    /* Left Dock: Measure / Section / Pin Panels */
+    .left-dock {
+      position: fixed; top: 68px; left: 12px; width: 268px; max-height: calc(100vh - 165px);
+      display: flex; flex-direction: column; gap: 10px; z-index: 25; pointer-events: none;
+      overflow-y: auto; padding-right: 2px;
+    }
+    .left-dock::-webkit-scrollbar { width: 4px; }
+    .dock-panel {
       background: var(--bg-panel); border: 1px solid var(--border);
       border-radius: 12px; backdrop-filter: blur(12px);
-      box-shadow: 0 8px 24px rgba(0,0,0,0.3); z-index: 25;
-      display: none; flex-direction: column; overflow: hidden;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.3); pointer-events: auto;
+      display: none; flex-direction: column; overflow: hidden; flex-shrink: 0;
     }
-    .measure-panel.show { display: flex; }
-    .measure-hint {
-      padding: 8px 12px; font-size: 11px; color: #fcd34d;
+    .dock-panel.show { display: flex; }
+    .panel-hint {
+      padding: 7px 12px; font-size: 11px; color: #fcd34d;
       background: rgba(245,158,11,0.1); border-bottom: 1px solid var(--border);
     }
-    .measure-list { overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
-    .measure-item {
+    .panel-hint.purple { color: #e9d5ff; background: rgba(168,85,247,0.12); }
+    .item-list { overflow-y: auto; max-height: 210px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+    .list-item {
       background: rgba(255,255,255,0.05); border: 1px solid var(--border);
       border-radius: 8px; padding: 7px 9px; font-size: 11px;
     }
-    .measure-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+    .item-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 3px; gap: 6px; }
     .measure-dist { font-size: 13px; font-weight: 700; color: #60a5fa; }
     .measure-deltas { display: flex; gap: 8px; color: var(--text-dim); font-family: ui-monospace, Consolas, monospace; font-size: 10.5px; }
-    .measure-del { background: none; border: none; color: var(--text-dim); cursor: pointer; font-size: 13px; }
-    .measure-del:hover { color: var(--danger); }
+    .item-del { background: none; border: none; color: var(--text-dim); cursor: pointer; font-size: 13px; }
+    .item-del:hover { color: var(--danger); }
+    .pin-note-input {
+      width: 100%; margin-top: 4px; padding: 4px 6px; border-radius: 5px;
+      border: 1px solid var(--border); background: rgba(0,0,0,0.3);
+      color: var(--text); font-size: 11.5px; outline: none; user-select: text;
+    }
+    .pin-note-input:focus { border-color: var(--purple); }
 
+    /* Section Axis Buttons */
+    .axis-tabs { display: flex; gap: 5px; }
+    .axis-tabs .btn { flex: 1; justify-content: center; padding: 5px 6px; font-size: 11.5px; }
+
+    /* ViewCube (Top Right, left of side-panel) */
+    .viewcube-wrap {
+      position: fixed; top: 72px; right: 304px; width: 96px; height: 96px;
+      z-index: 24; perspective: 420px; pointer-events: auto;
+    }
+    .viewcube-home {
+      position: absolute; top: -6px; left: -6px; z-index: 5;
+      width: 22px; height: 22px; border-radius: 6px;
+      background: var(--bg-panel); border: 1px solid var(--border);
+      color: var(--text); font-size: 11px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .viewcube-home:hover { background: var(--accent); color: #fff; }
+    .viewcube-scene {
+      width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
+    }
+    .viewcube {
+      width: 60px; height: 60px; position: relative;
+      transform-style: preserve-3d;
+    }
+    .vc-face {
+      position: absolute; width: 60px; height: 60px;
+      background: rgba(34, 42, 56, 0.86);
+      border: 1.5px solid rgba(147, 197, 253, 0.45);
+      color: #e2e8f0; font-size: 13px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: background 0.15s, color 0.15s;
+      backface-visibility: visible;
+    }
+    .vc-face:hover { background: rgba(59, 130, 246, 0.92); color: #fff; }
+    .vc-front  { transform: translateZ(30px); }
+    .vc-back   { transform: rotateY(180deg) translateZ(30px); }
+    .vc-right  { transform: rotateY(90deg) translateZ(30px); }
+    .vc-left   { transform: rotateY(-90deg) translateZ(30px); }
+    .vc-top    { transform: rotateX(90deg) translateZ(30px); }
+    .vc-bottom { transform: rotateX(-90deg) translateZ(30px); }
+
+    /* Bottom Left: Info Panel */
     .info-panel {
       position: fixed; bottom: 12px; left: 12px;
       background: var(--bg-panel); border: 1px solid var(--border);
       border-radius: 10px; padding: 9px 13px; backdrop-filter: blur(10px);
-      font-size: 11.5px; line-height: 1.55; z-index: 20; max-width: 310px;
+      font-size: 11.5px; line-height: 1.55; z-index: 20; max-width: 320px;
     }
     .info-title { font-weight: 600; color: #93c5fd; margin-bottom: 3px; word-break: break-all; }
     .info-meta { color: var(--text-dim); font-family: ui-monospace, Consolas, monospace; font-size: 11px; }
 
+    /* Bottom Center: Explode Bar */
     .explode-bar {
       position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
       display: none; align-items: center; gap: 10px;
@@ -135,22 +203,55 @@
     .explode-bar input[type="range"] { width: 150px; }
     .explode-val { font-family: ui-monospace, Consolas, monospace; font-size: 12px; width: 38px; text-align: right; color: #93c5fd; }
 
+    /* Floating Labels (Measurements & 3D Pins) */
     #labels-layer { position: fixed; inset: 0; pointer-events: none; z-index: 15; overflow: hidden; }
     .m-label {
       position: absolute; transform: translate(-50%, -100%);
-      background: rgba(15, 23, 42, 0.9); color: #f8fafc;
+      background: rgba(15, 23, 42, 0.92); color: #f8fafc;
       border: 1px solid #3b82f6; border-radius: 6px;
       padding: 2px 7px; font-size: 11px; font-weight: 600;
       font-family: ui-monospace, Consolas, monospace;
       white-space: nowrap; box-shadow: 0 4px 12px rgba(0,0,0,0.4);
     }
     .m-label.preview { border-color: var(--gold); color: #fde68a; }
+    .pin-label {
+      position: absolute; transform: translate(-12px, -100%);
+      display: inline-flex; align-items: center; gap: 5px;
+      background: rgba(24, 18, 43, 0.92); color: #f3e8ff;
+      border: 1px solid var(--purple); border-radius: 14px;
+      padding: 3px 9px 3px 5px; font-size: 11.5px; font-weight: 500;
+      white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,0.45);
+    }
+    .pin-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 18px; height: 18px; border-radius: 50%;
+      background: var(--purple); color: #fff; font-size: 10.5px; font-weight: 700;
+      padding: 0 4px;
+    }
     .snap-badge {
       position: fixed; pointer-events: none; z-index: 35; display: none;
       background: rgba(245, 158, 11, 0.92); color: #111;
       padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 700;
     }
 
+    /* Screenshot Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 60; display: none;
+      align-items: center; justify-content: center;
+      background: rgba(8, 11, 18, 0.65); backdrop-filter: blur(4px);
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal-card {
+      width: 340px; background: #1a202c; border: 1px solid var(--border);
+      border-radius: 14px; padding: 18px 20px; box-shadow: 0 18px 48px rgba(0,0,0,0.5);
+      display: flex; flex-direction: column; gap: 12px; font-size: 12.5px;
+    }
+    .modal-title { font-size: 14px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+    .chk-row { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 12px; color: var(--text); }
+    .chk-row input { accent-color: var(--accent); cursor: pointer; }
+
+    /* Overlays */
     .overlay {
       position: fixed; inset: 0; z-index: 50; display: none;
       align-items: center; justify-content: center; flex-direction: column; gap: 14px;
@@ -191,6 +292,7 @@
   <div id="labels-layer"></div>
   <div id="snap-badge" class="snap-badge">顶点吸附</div>
 
+  <!-- 顶部工具栏 -->
   <div class="toolbar">
     <button class="btn primary" id="btn-upload" title="打开本地 .step / .stp / .iges 文件">📂 打开 STEP</button>
     <input type="file" id="file-input" accept=".step,.stp,.iges,.igs,.brep" style="display:none" />
@@ -216,15 +318,14 @@
     <div class="tb-sep"></div>
 
     <button class="btn" id="btn-explode" title="爆炸视图">💥 爆炸</button>
-    <button class="btn" id="btn-measure" title="点对点测距 (快捷键 M)">📏 测距 (M)</button>
+    <button class="btn" id="btn-section" title="剖面视图 (X/Y/Z 实时剖切)">🔪 剖面</button>
+    <button class="btn" id="btn-measure" title="点对点测距 (快捷键 M)">📏 测距</button>
+    <button class="btn" id="btn-pin" title="3D 批注图钉 (快捷键 P)">📌 批注</button>
 
     <div class="tb-sep"></div>
 
-    <button class="btn btn-sm" data-view="iso">等轴</button>
-    <button class="btn btn-sm" data-view="front">前</button>
-    <button class="btn btn-sm" data-view="top">顶</button>
-    <button class="btn btn-sm" data-view="right">右</button>
-    <button class="btn btn-sm" id="btn-fit" title="重置视角">🎯</button>
+    <button class="btn" id="btn-proj" title="切换透视 / 正交投影">📐 透视</button>
+    <button class="btn" id="btn-shot" title="一键无 UI 高清截图">📷 截图</button>
 
     <div class="tb-sep"></div>
 
@@ -237,15 +338,71 @@
     <button class="btn btn-sm active" id="btn-axes">坐标</button>
   </div>
 
-  <div class="measure-panel" id="measure-panel">
-    <div class="panel-header" style="cursor:default">
-      <span>📏 点对点测距</span>
-      <button class="btn btn-sm" id="btn-clear-measure">清空</button>
+  <!-- 视角导航魔方 (ViewCube) -->
+  <div class="viewcube-wrap" title="点击立方体各面快速切换视角">
+    <button class="viewcube-home" id="btn-vc-home" title="回到等轴测视角">🏠</button>
+    <div class="viewcube-scene">
+      <div class="viewcube" id="viewcube">
+        <div class="vc-face vc-front" data-vc="front">前</div>
+        <div class="vc-face vc-back" data-vc="back">后</div>
+        <div class="vc-face vc-right" data-vc="right">右</div>
+        <div class="vc-face vc-left" data-vc="left">左</div>
+        <div class="vc-face vc-top" data-vc="top">顶</div>
+        <div class="vc-face vc-bottom" data-vc="bottom">底</div>
+      </div>
     </div>
-    <div class="measure-hint" id="measure-hint">点击模型选择起点 A（靠近边角自动吸附顶点，ESC 取消当前点）</div>
-    <div class="measure-list" id="measure-list"></div>
   </div>
 
+  <!-- 左侧停靠区：剖面 / 测距 / 批注 -->
+  <div class="left-dock">
+    <!-- 剖面视图面板 -->
+    <div class="dock-panel" id="section-panel">
+      <div class="panel-header" style="cursor:default">
+        <span>🔪 剖面视图 (Clipping)</span>
+        <button class="btn btn-sm" id="btn-section-off">关闭</button>
+      </div>
+      <div class="panel-body">
+        <div class="axis-tabs">
+          <button class="btn active" data-axis="x">X 轴</button>
+          <button class="btn" data-axis="y">Y 轴</button>
+          <button class="btn" data-axis="z">Z 轴</button>
+        </div>
+        <div class="row">
+          <label>剖切位置 <span id="lbl-sec-pos">50%</span></label>
+          <input type="range" id="rng-sec-pos" min="0" max="100" value="50" />
+        </div>
+        <div class="row">
+          <button class="btn btn-sm" id="btn-sec-flip" style="flex:1;justify-content:center">⇄ 反转方向</button>
+          <button class="btn btn-sm active" id="btn-sec-plane" style="flex:1;justify-content:center">辅助切面</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 测距面板 -->
+    <div class="dock-panel" id="measure-panel">
+      <div class="panel-header" style="cursor:default">
+        <span>📏 点对点测距</span>
+        <button class="btn btn-sm" id="btn-clear-measure">清空</button>
+      </div>
+      <div class="panel-hint" id="measure-hint">点击模型选起点 A（靠近边角自动吸附顶点，ESC 取消）</div>
+      <div class="item-list" id="measure-list"></div>
+    </div>
+
+    <!-- 3D 批注图钉面板 -->
+    <div class="dock-panel" id="pin-panel">
+      <div class="panel-header" style="cursor:default">
+        <span>📌 3D 批注图钉</span>
+        <div style="display:flex;gap:4px">
+          <button class="btn btn-sm active" id="btn-pin-vis">显示</button>
+          <button class="btn btn-sm" id="btn-clear-pins">清空</button>
+        </div>
+      </div>
+      <div class="panel-hint purple" id="pin-hint">点击模型表面插入批注图钉（如：攻牙、去毛刺、核对公差）</div>
+      <div class="item-list" id="pin-list"></div>
+    </div>
+  </div>
+
+  <!-- 右侧：描线设置 & 零件树（含孤立/半透明） -->
   <div class="side-panel">
     <div class="panel-card" id="card-edge">
       <div class="panel-header" onclick="this.parentElement.classList.toggle('collapsed')">
@@ -271,20 +428,27 @@
       <div class="panel-header" onclick="this.parentElement.classList.toggle('collapsed')">
         <span>🧩 零件树 (<span id="part-count">0</span>)</span><span>▾</span>
       </div>
+      <div class="tree-actions">
+        <button class="btn" id="btn-isolate" title="仅显示当前选中的零件">🔍 孤立</button>
+        <button class="btn" id="btn-ghost" title="选中零件保持实体，其余半透明透视">👻 透视其余</button>
+        <button class="btn" id="btn-show-all" title="恢复全部零件显示">↺ 还原</button>
+      </div>
       <div class="tree-list" id="tree-list"></div>
     </div>
   </div>
 
+  <!-- 左下：模型信息 -->
   <div class="info-panel">
     <div class="info-title" id="info-name">加载中...</div>
     <div class="info-meta" id="info-stats">--</div>
     <div class="info-meta" id="info-bbox">--</div>
   </div>
 
+  <!-- 底部居中：爆炸视图控制条 -->
   <div class="explode-bar" id="explode-bar">
     <select class="tb-select" id="sel-explode-mode">
       <option value="radial">径向爆炸</option>
-      <option value="axial">轴向爆炸 (Z/Y)</option>
+      <option value="axial">轴向爆炸 (Y)</option>
     </select>
     <input type="range" id="rng-explode" min="0" max="100" value="0" />
     <span class="explode-val" id="lbl-explode">0%</span>
@@ -292,25 +456,55 @@
     <button class="btn btn-sm" id="btn-explode-reset">复原</button>
   </div>
 
+  <!-- 截图设置弹窗 -->
+  <div class="modal-backdrop" id="shot-modal">
+    <div class="modal-card">
+      <div class="modal-title">
+        <span>📷 一键无 UI 高清截图</span>
+        <button class="item-del" id="btn-shot-close">✕</button>
+      </div>
+      <div class="row">
+        <label>背景模式</label>
+        <select class="tb-select" id="sel-shot-bg" style="flex:1">
+          <option value="current">当前背景</option>
+          <option value="white">纯白背景（适合工艺单/报价）</option>
+          <option value="transparent">透明背景（PNG 抠图）</option>
+        </select>
+      </div>
+      <div class="row">
+        <label>清晰度倍率</label>
+        <select class="tb-select" id="sel-shot-scale" style="flex:1">
+          <option value="1">1× 标准屏幕分辨率</option>
+          <option value="2" selected>2× 高清超采样（推荐）</option>
+        </select>
+      </div>
+      <label class="chk-row">
+        <input type="checkbox" id="chk-shot-labels" checked />
+        保留 3D 批注图钉与测距标签
+      </label>
+      <label class="chk-row">
+        <input type="checkbox" id="chk-shot-hide-helpers" checked />
+        自动隐藏地面网格与坐标轴
+      </label>
+      <div class="modal-actions">
+        <button class="btn" id="btn-shot-cancel">取消</button>
+        <button class="btn primary" id="btn-shot-export">导出 PNG</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 拖拽 / 加载 / 报错遮罩 -->
   <div class="overlay" id="drop-overlay">
     <div class="drop-box">松开鼠标以解析 STEP / IGES 模型</div>
   </div>
-
   <div class="overlay" id="loading-overlay">
     <div class="spinner"></div>
     <div id="loading-text">正在解析 STEP 模型，请稍候...</div>
   </div>
-
   <div class="overlay" id="error-overlay">
     <div class="err-card">
       <h3>⚠️ 依赖加载失败</h3>
-      <p>请确认 <code>./libs/</code> 目录下已包含以下 4 个文件，并通过本地服务或 GitHub Pages 访问：</p>
-      <ul style="margin:8px 0 12px 18px; color:#cbd5e1;">
-        <li><code>libs/three.module.js</code></li>
-        <li><code>libs/OrbitControls.js</code></li>
-        <li><code>libs/occt-import-js.js</code></li>
-        <li><code>libs/occt-import-js.wasm</code></li>
-      </ul>
+      <p>请确认 <code>./libs/</code> 目录下已包含 4 个核心依赖文件，并通过本地服务、单文件打包版或 GitHub Pages 访问。</p>
       <p id="error-detail" style="margin-top:10px; font-size:11px; color:#94a3b8;"></p>
     </div>
   </div>
@@ -321,7 +515,6 @@
   <!-- __OCCT_SCRIPT_END__ -->
 
   <script type="module">
-    // 注册离线 PWA Service Worker (仅在 http/https 下生效)
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
@@ -342,7 +535,7 @@
     }
 
     // ---------- 偏好记忆 (localStorage) ----------
-    const PREF_KEY = 'step_viewer_prefs_v1';
+    const PREF_KEY = 'step_viewer_prefs_v2';
     function loadPrefs() {
       try { return JSON.parse(localStorage.getItem(PREF_KEY) || '{}'); } catch { return {}; }
     }
@@ -356,7 +549,8 @@
           edgeColor: state.edgeColor,
           bgMode: state.bgMode,
           showGrid: state.showGrid,
-          showAxes: state.showAxes
+          showAxes: state.showAxes,
+          cameraType: state.cameraType
         }));
       } catch {}
     }
@@ -365,6 +559,7 @@
     const wrap = document.getElementById('canvas-wrap');
     const labelsLayer = document.getElementById('labels-layer');
     const snapBadge = document.getElementById('snap-badge');
+    const viewcubeEl = document.getElementById('viewcube');
 
     const state = {
       renderMode: saved.renderMode || 'shaded-edges',
@@ -375,19 +570,26 @@
       bgMode: saved.bgMode || 'dark',
       showGrid: saved.showGrid ?? true,
       showAxes: saved.showAxes ?? true,
+      cameraType: saved.cameraType || 'perspective', // 'perspective' | 'ortho'
       explodeFactor: 0,
       explodeMode: 'radial',
+      section: { enabled: false, axis: 'x', percent: 50, flip: false, showHelper: true },
       measuring: false,
+      annotating: false,
+      showPins: true,
       selectedPartId: null,
+      ghostMode: false,
       parts: [],
       measurements: [],
+      pins: [], // { id, num, part, local, text, dot, labelEl }
       pendingPoint: null,
       modelRadius: 50,
       modelCenter: new THREE.Vector3(),
+      modelBox: new THREE.Box3(),
       occt: null
     };
 
-    // 同步 UI 控件到记忆状态
+    // 同步 UI 到记忆状态
     document.getElementById('sel-render-mode').value = state.renderMode;
     document.getElementById('sel-color-mode').value = state.colorMode;
     document.getElementById('rng-angle').value = state.edgeAngle;
@@ -405,22 +607,79 @@
       0x99a8b2, 0xb8c0a8, 0xc2a8b8
     ];
 
-    // ---------- Three.js 基础场景 ----------
+    // ---------- 场景、双相机（透视 + 正交）与渲染器 ----------
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100000);
-    camera.position.set(140, 110, 150);
+    const aspect = window.innerWidth / window.innerHeight;
+    const perspCamera = new THREE.PerspectiveCamera(45, aspect, 0.1, 100000);
+    perspCamera.position.set(140, 110, 150);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    const orthoCamera = new THREE.OrthographicCamera(-100 * aspect, 100 * aspect, 100, -100, -100000, 100000);
+    orthoCamera.position.copy(perspCamera.position);
+
+    let activeCamera = state.cameraType === 'ortho' ? orthoCamera : perspCamera;
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
+    renderer.localClippingEnabled = true;
     wrap.appendChild(renderer.domElement);
 
-    const controls = new OrbitControls(camera, renderer.domElement);
+    const controls = new OrbitControls(activeCamera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
 
+    function updateProjButton() {
+      const btn = document.getElementById('btn-proj');
+      if (state.cameraType === 'ortho') {
+        btn.textContent = '📐 正交';
+        btn.classList.add('active');
+      } else {
+        btn.textContent = '📐 透视';
+        btn.classList.remove('active');
+      }
+    }
+    updateProjButton();
+
+    function switchCameraType(nextType) {
+      if (state.cameraType === nextType) return;
+      const oldCam = activeCamera;
+      const target = controls.target.clone();
+      const dist = oldCam.position.distanceTo(target);
+      const asp = window.innerWidth / window.innerHeight;
+
+      if (nextType === 'ortho') {
+        const halfH = Math.tan(THREE.MathUtils.degToRad(perspCamera.fov * 0.5)) * dist;
+        orthoCamera.left = -halfH * asp;
+        orthoCamera.right = halfH * asp;
+        orthoCamera.top = halfH;
+        orthoCamera.bottom = -halfH;
+        orthoCamera.zoom = 1;
+        orthoCamera.position.copy(oldCam.position);
+        orthoCamera.quaternion.copy(oldCam.quaternion);
+        orthoCamera.updateProjectionMatrix();
+        activeCamera = orthoCamera;
+      } else {
+        const halfH = (orthoCamera.top - orthoCamera.bottom) / (2 * orthoCamera.zoom);
+        const newDist = halfH / Math.tan(THREE.MathUtils.degToRad(perspCamera.fov * 0.5));
+        const dir = oldCam.position.clone().sub(target).normalize();
+        perspCamera.position.copy(target).addScaledVector(dir, Math.max(newDist, 0.1));
+        perspCamera.quaternion.copy(oldCam.quaternion);
+        perspCamera.aspect = asp;
+        perspCamera.updateProjectionMatrix();
+        activeCamera = perspCamera;
+      }
+
+      state.cameraType = nextType;
+      controls.object = activeCamera;
+      controls.target.copy(target);
+      controls.update();
+      updateProjButton();
+      savePrefs();
+    }
+
+    // 灯光
     scene.add(new THREE.HemisphereLight(0xffffff, 0x3b4252, 0.95));
     const dirLight1 = new THREE.DirectionalLight(0xffffff, 1.15);
     dirLight1.position.set(120, 200, 150);
@@ -439,8 +698,80 @@
     const modelRoot = new THREE.Group();
     scene.add(modelRoot);
 
+    // ---------- 剖面视图 (Clipping Plane) ----------
+    const clipPlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0);
+    const sectionPlaneMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(1, 1),
+      new THREE.MeshBasicMaterial({
+        color: 0x38bdf8, transparent: true, opacity: 0.16,
+        side: THREE.DoubleSide, depthWrite: false
+      })
+    );
+    const sectionBorder = new THREE.LineLoop(
+      new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(-0.5, -0.5, 0), new THREE.Vector3(0.5, -0.5, 0),
+        new THREE.Vector3(0.5, 0.5, 0), new THREE.Vector3(-0.5, 0.5, 0)
+      ]),
+      new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.75 })
+    );
+    sectionPlaneMesh.add(sectionBorder);
+    sectionPlaneMesh.visible = false;
+    scene.add(sectionPlaneMesh);
+
+    function updateSectionPlane() {
+      const sec = state.section;
+      const planes = sec.enabled ? [clipPlane] : [];
+      for (const part of state.parts) {
+        part.mesh.material.clippingPlanes = planes;
+        part.edgeLine.material.clippingPlanes = planes;
+      }
+
+      if (!sec.enabled) {
+        sectionPlaneMesh.visible = false;
+        return;
+      }
+
+      const box = state.modelBox;
+      const size = new THREE.Vector3();
+      const center = new THREE.Vector3();
+      box.getSize(size);
+      box.getCenter(center);
+
+      const t = sec.percent / 100;
+      const sign = sec.flip ? 1 : -1;
+      const pad = 0.02;
+
+      let pos = 0;
+      if (sec.axis === 'x') {
+        pos = THREE.MathUtils.lerp(box.min.x - size.x * pad, box.max.x + size.x * pad, t);
+        clipPlane.normal.set(sign, 0, 0);
+        clipPlane.constant = -sign * pos;
+        sectionPlaneMesh.position.set(pos, center.y, center.z);
+        sectionPlaneMesh.rotation.set(0, Math.PI / 2, 0);
+        sectionPlaneMesh.scale.set(Math.max(size.z * 1.25, 20), Math.max(size.y * 1.25, 20), 1);
+      } else if (sec.axis === 'y') {
+        pos = THREE.MathUtils.lerp(box.min.y - size.y * pad, box.max.y + size.y * pad, t);
+        clipPlane.normal.set(0, sign, 0);
+        clipPlane.constant = -sign * pos;
+        sectionPlaneMesh.position.set(center.x, pos, center.z);
+        sectionPlaneMesh.rotation.set(Math.PI / 2, 0, 0);
+        sectionPlaneMesh.scale.set(Math.max(size.x * 1.25, 20), Math.max(size.z * 1.25, 20), 1);
+      } else {
+        pos = THREE.MathUtils.lerp(box.min.z - size.z * pad, box.max.z + size.z * pad, t);
+        clipPlane.normal.set(0, 0, sign);
+        clipPlane.constant = -sign * pos;
+        sectionPlaneMesh.position.set(center.x, center.y, pos);
+        sectionPlaneMesh.rotation.set(0, 0, 0);
+        sectionPlaneMesh.scale.set(Math.max(size.x * 1.25, 20), Math.max(size.y * 1.25, 20), 1);
+      }
+      sectionPlaneMesh.visible = sec.showHelper;
+    }
+
+    // ---------- 测距与批注辅助组 ----------
     const measureGroup = new THREE.Group();
     scene.add(measureGroup);
+    const pinGroup = new THREE.Group();
+    scene.add(pinGroup);
 
     const hoverSphere = new THREE.Mesh(
       new THREE.SphereGeometry(1, 14, 14),
@@ -450,12 +781,9 @@
     hoverSphere.visible = false;
     scene.add(hoverSphere);
 
-    const previewLineMat = new THREE.LineDashedMaterial({
-      color: 0xf59e0b, dashSize: 2, gapSize: 1.5, depthTest: false, transparent: true, opacity: 0.95
-    });
     const previewLine = new THREE.Line(
       new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
-      previewLineMat
+      new THREE.LineDashedMaterial({ color: 0xf59e0b, dashSize: 2, gapSize: 1.5, depthTest: false, transparent: true, opacity: 0.95 })
     );
     previewLine.renderOrder = 998;
     previewLine.visible = false;
@@ -466,6 +794,7 @@
     previewLabel.style.display = 'none';
     labelsLayer.appendChild(previewLabel);
 
+    // ---------- 背景设置 ----------
     function applyBackground(mode) {
       state.bgMode = mode;
       if (mode === 'dark') {
@@ -479,6 +808,7 @@
     }
     applyBackground(state.bgMode);
 
+    // ---------- 材质、描线与孤立/半透明 ----------
     function goldenAngleColor(idx, offset = 0) {
       const h = ((idx * 137.508 + offset) % 360) / 360;
       const c = new THREE.Color();
@@ -496,6 +826,7 @@
 
     function updatePartAppearance(part) {
       const isSelected = state.selectedPartId === part.id;
+      const isGhost = state.ghostMode && state.selectedPartId !== null && !isSelected;
       const mat = part.mesh.material;
       const col = getPartColor(part);
 
@@ -525,10 +856,24 @@
         part.edgeLine.visible = part.visible && state.renderMode === 'shaded-edges';
       }
 
+      // 半透明透视其余零件
+      if (isGhost) {
+        mat.transparent = true;
+        mat.opacity = 0.16;
+        mat.depthWrite = false;
+        part.edgeLine.material.opacity = 0.14;
+        part.edgeLine.material.transparent = true;
+      } else {
+        mat.transparent = false;
+        mat.opacity = 1.0;
+        mat.depthWrite = true;
+        part.edgeLine.material.opacity = state.edgeOpacity;
+        part.edgeLine.material.transparent = state.edgeOpacity < 1;
+      }
+
       part.edgeLine.material.color.set(state.edgeColor);
-      part.edgeLine.material.opacity = state.edgeOpacity;
-      part.edgeLine.material.transparent = state.edgeOpacity < 1;
       part.group.visible = part.visible;
+      mat.needsUpdate = true;
     }
 
     function rebuildAllEdges() {
@@ -543,9 +888,13 @@
       for (const part of state.parts) updatePartAppearance(part);
     }
 
+    // ---------- 清理与加载模型 ----------
     function clearModel() {
       clearMeasurements();
+      clearPins();
       state.selectedPartId = null;
+      state.ghostMode = false;
+      document.getElementById('btn-ghost').classList.remove('active');
       state.explodeFactor = 0;
       document.getElementById('rng-explode').value = 0;
       document.getElementById('lbl-explode').textContent = '0%';
@@ -624,6 +973,7 @@
       modelRoot.updateMatrixWorld(true);
 
       const worldBox = new THREE.Box3().setFromObject(modelRoot);
+      state.modelBox.copy(worldBox);
       worldBox.getCenter(state.modelCenter);
       const sphere = new THREE.Sphere();
       worldBox.getBoundingSphere(sphere);
@@ -644,6 +994,7 @@
       axesHelper.scale.setScalar(Math.max(state.modelRadius * 0.6, 15) / 60);
 
       refreshAllMaterials();
+      updateSectionPlane();
       renderPartTree();
       fitCamera('iso');
 
@@ -704,8 +1055,7 @@
 
     async function loadStepFile(file) {
       const overlay = document.getElementById('loading-overlay');
-      const loadText = document.getElementById('loading-text');
-      loadText.textContent = `正在解析 ${file.name} ...`;
+      document.getElementById('loading-text').textContent = `正在解析 ${file.name} ...`;
       overlay.classList.add('show');
 
       try {
@@ -742,14 +1092,27 @@
       }
     }
 
+    // ---------- 零件树与孤立/半透明 ----------
+    function selectPart(partId) {
+      state.selectedPartId = (state.selectedPartId === partId) ? null : partId;
+      if (state.selectedPartId === null && state.ghostMode) {
+        state.ghostMode = false;
+        document.getElementById('btn-ghost').classList.remove('active');
+      }
+      refreshAllMaterials();
+      renderPartTree();
+    }
+
     function renderPartTree() {
       const list = document.getElementById('tree-list');
       document.getElementById('part-count').textContent = state.parts.length;
       list.innerHTML = '';
 
       state.parts.forEach(part => {
+        const isSel = state.selectedPartId === part.id;
+        const isGhost = state.ghostMode && state.selectedPartId !== null && !isSel;
         const item = document.createElement('div');
-        item.className = 'tree-item' + (state.selectedPartId === part.id ? ' selected' : '') + (!part.visible ? ' hidden-part' : '');
+        item.className = 'tree-item' + (isSel ? ' selected' : '') + (!part.visible ? ' hidden-part' : '') + (isGhost ? ' ghost-part' : '');
         item.dataset.id = part.id;
 
         const colorInp = document.createElement('input');
@@ -780,19 +1143,37 @@
           updatePartAppearance(part);
         });
 
-        item.addEventListener('click', () => {
-          state.selectedPartId = (state.selectedPartId === part.id) ? null : part.id;
-          refreshAllMaterials();
-          list.querySelectorAll('.tree-item').forEach(el => {
-            el.classList.toggle('selected', Number(el.dataset.id) === state.selectedPartId);
-          });
-        });
-
+        item.addEventListener('click', () => selectPart(part.id));
         item.append(colorInp, nameSpan, eyeBtn);
         list.appendChild(item);
       });
     }
 
+    document.getElementById('btn-isolate').onclick = () => {
+      if (state.selectedPartId === null) { alert('请先在零件树或 3D 视图中点击选中一个零件'); return; }
+      state.ghostMode = false;
+      document.getElementById('btn-ghost').classList.remove('active');
+      state.parts.forEach(p => { p.visible = (p.id === state.selectedPartId); });
+      refreshAllMaterials();
+      renderPartTree();
+    };
+    document.getElementById('btn-ghost').onclick = () => {
+      if (state.selectedPartId === null) { alert('请先在零件树或 3D 视图中点击选中一个零件'); return; }
+      state.ghostMode = !state.ghostMode;
+      document.getElementById('btn-ghost').classList.toggle('active', state.ghostMode);
+      if (state.ghostMode) state.parts.forEach(p => { p.visible = true; });
+      refreshAllMaterials();
+      renderPartTree();
+    };
+    document.getElementById('btn-show-all').onclick = () => {
+      state.ghostMode = false;
+      document.getElementById('btn-ghost').classList.remove('active');
+      state.parts.forEach(p => { p.visible = true; });
+      refreshAllMaterials();
+      renderPartTree();
+    };
+
+    // ---------- 爆炸视图 ----------
     function applyExplode() {
       const dist = state.modelRadius * 1.15 * (state.explodeFactor / 100);
       for (const part of state.parts) {
@@ -801,8 +1182,10 @@
         part.group.updateMatrixWorld(true);
       }
       updateAllMeasurements();
+      updateAllPins();
     }
 
+    // ---------- 拾取、测距与 3D 批注图钉 ----------
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
     let pointerDownPos = { x: 0, y: 0 };
@@ -812,30 +1195,38 @@
     }
 
     function projectToScreen(vec3) {
-      const v = vec3.clone().project(camera);
+      const v = vec3.clone().project(activeCamera);
       return {
         x: (v.x * 0.5 + 0.5) * window.innerWidth,
         y: (-v.y * 0.5 + 0.5) * window.innerHeight,
-        visible: v.z < 1
+        visible: v.z < 1 && v.z > -1
       };
     }
 
-    function pickPoint(clientX, clientY) {
+    function pickPoint(clientX, clientY, allowSnap = true) {
       const rect = renderer.domElement.getBoundingClientRect();
       pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
       pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
-      raycaster.setFromCamera(pointer, camera);
+      raycaster.setFromCamera(pointer, activeCamera);
 
       const meshes = state.parts.filter(p => p.visible).map(p => p.mesh);
       const hits = raycaster.intersectObjects(meshes, false);
       if (!hits.length) return null;
 
-      const hit = hits[0];
+      // 如果启用了剖面，忽略被剖切掉的点
+      let hit = null;
+      for (const h of hits) {
+        if (!state.section.enabled || clipPlane.distanceToPoint(h.point) >= -1e-3) {
+          hit = h; break;
+        }
+      }
+      if (!hit) return null;
+
       const part = hit.object.userData.part;
       let worldPt = hit.point.clone();
       let snapped = false;
 
-      if (hit.face) {
+      if (allowSnap && hit.face) {
         const posAttr = hit.object.geometry.attributes.position;
         const indices = [hit.face.a, hit.face.b, hit.face.c];
         const hitScreen = projectToScreen(worldPt);
@@ -859,26 +1250,28 @@
       return { part, local: localPt, world: worldPt, snapped };
     }
 
-    function createMeasureDot(colorHex) {
+    // --- 测距 ---
+    function createDot(group, colorHex, scaleFactor = 0.014) {
       const m = new THREE.Mesh(
-        new THREE.SphereGeometry(Math.max(state.modelRadius * 0.014, 0.5), 14, 14),
+        new THREE.SphereGeometry(Math.max(state.modelRadius * scaleFactor, 0.5), 14, 14),
         new THREE.MeshBasicMaterial({ color: colorHex, depthTest: false })
       );
       m.renderOrder = 999;
-      measureGroup.add(m);
+      group.add(m);
       return m;
     }
 
     function addMeasurement(pA, pB) {
       const id = Date.now() + Math.random();
-      const lineGeom = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
-      const lineMat = new THREE.LineBasicMaterial({ color: 0x3b82f6, depthTest: false });
-      const line = new THREE.Line(lineGeom, lineMat);
+      const line = new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+        new THREE.LineBasicMaterial({ color: 0x3b82f6, depthTest: false })
+      );
       line.renderOrder = 998;
       measureGroup.add(line);
 
-      const dotA = createMeasureDot(0x10b981);
-      const dotB = createMeasureDot(0xef4444);
+      const dotA = createDot(measureGroup, 0x10b981);
+      const dotB = createDot(measureGroup, 0xef4444);
 
       const labelEl = document.createElement('div');
       labelEl.className = 'm-label';
@@ -901,17 +1294,7 @@
         m.dx = Math.abs(wB.x - wA.x);
         m.dy = Math.abs(wB.y - wA.y);
         m.dz = Math.abs(wB.z - wA.z);
-
-        const mid = wA.clone().add(wB).multiplyScalar(0.5);
-        const scr = projectToScreen(mid);
-        if (scr.visible && m.pA.part.visible && m.pB.part.visible) {
-          m.labelEl.style.display = 'block';
-          m.labelEl.style.left = scr.x + 'px';
-          m.labelEl.style.top = (scr.y - 6) + 'px';
-          m.labelEl.textContent = `${m.dist.toFixed(2)} mm`;
-        } else {
-          m.labelEl.style.display = 'none';
-        }
+        m.labelEl.textContent = `${m.dist.toFixed(2)} mm`;
       }
       renderMeasureList();
     }
@@ -921,11 +1304,11 @@
       list.innerHTML = '';
       state.measurements.forEach((m, idx) => {
         const div = document.createElement('div');
-        div.className = 'measure-item';
+        div.className = 'list-item';
         div.innerHTML = `
-          <div class="measure-top">
+          <div class="item-top">
             <span class="measure-dist">#${idx + 1} &nbsp; ${m.dist.toFixed(2)} mm</span>
-            <button class="measure-del" title="删除">✕</button>
+            <button class="item-del" title="删除">✕</button>
           </div>
           <div class="measure-deltas">
             <span>ΔX ${m.dx.toFixed(2)}</span>
@@ -933,7 +1316,7 @@
             <span>ΔZ ${m.dz.toFixed(2)}</span>
           </div>
         `;
-        div.querySelector('.measure-del').addEventListener('click', () => {
+        div.querySelector('.item-del').addEventListener('click', () => {
           measureGroup.remove(m.line, m.dotA, m.dotB);
           m.line.geometry.dispose(); m.line.material.dispose();
           m.labelEl.remove();
@@ -959,10 +1342,91 @@
       state.pendingPoint = null;
       previewLine.visible = false;
       previewLabel.style.display = 'none';
-      document.getElementById('measure-hint').textContent = '点击模型选择起点 A（靠近边角自动吸附顶点，ESC 取消当前点）';
+      document.getElementById('measure-hint').textContent = '点击模型选起点 A（靠近边角自动吸附顶点，ESC 取消）';
     }
 
+    // --- 3D 批注图钉 ---
+    function addPin(hit) {
+      const num = state.pins.length + 1;
+      const defaultText = `批注 #${num}`;
+      const text = prompt('输入该位置批注内容（例如：M6攻牙 / 此处去毛刺）：', defaultText);
+      if (text === null) return;
+      const finalTxt = text.trim() || defaultText;
+
+      const dot = createDot(pinGroup, 0xa855f7, 0.017);
+      dot.position.copy(hit.world);
+
+      const labelEl = document.createElement('div');
+      labelEl.className = 'pin-label';
+      labelEl.innerHTML = `<span class="pin-badge">${num}</span><span class="pin-txt"></span>`;
+      labelEl.querySelector('.pin-txt').textContent = finalTxt;
+      labelsLayer.appendChild(labelEl);
+
+      state.pins.push({
+        id: Date.now() + Math.random(),
+        num,
+        part: hit.part,
+        local: hit.local,
+        text: finalTxt,
+        dot,
+        labelEl
+      });
+      renderPinList();
+    }
+
+    function updateAllPins() {
+      for (const p of state.pins) {
+        const w = getWorldPoint(p);
+        p.dot.position.copy(w);
+        p.dot.visible = state.showPins && p.part.visible;
+      }
+    }
+
+    function renderPinList() {
+      const list = document.getElementById('pin-list');
+      list.innerHTML = '';
+      state.pins.forEach((p, idx) => {
+        p.num = idx + 1;
+        p.labelEl.querySelector('.pin-badge').textContent = p.num;
+        const div = document.createElement('div');
+        div.className = 'list-item';
+        div.innerHTML = `
+          <div class="item-top">
+            <span style="color:#d8b4fe;font-weight:700">#${p.num} · ${p.part.name}</span>
+            <button class="item-del" title="删除">✕</button>
+          </div>
+          <input type="text" class="pin-note-input" value="" />
+        `;
+        const inp = div.querySelector('.pin-note-input');
+        inp.value = p.text;
+        inp.addEventListener('input', e => {
+          p.text = e.target.value;
+          p.labelEl.querySelector('.pin-txt').textContent = p.text;
+        });
+        div.querySelector('.item-del').addEventListener('click', () => {
+          pinGroup.remove(p.dot);
+          p.dot.geometry.dispose(); p.dot.material.dispose();
+          p.labelEl.remove();
+          state.pins = state.pins.filter(x => x.id !== p.id);
+          renderPinList();
+        });
+        list.appendChild(div);
+      });
+    }
+
+    function clearPins() {
+      for (const p of state.pins) {
+        pinGroup.remove(p.dot);
+        p.dot.geometry.dispose(); p.dot.material.dispose();
+        p.labelEl.remove();
+      }
+      state.pins = [];
+      renderPinList();
+    }
+
+    // --- 交互模式切换（测距 / 批注互斥） ---
     function setMeasuring(enabled) {
+      if (enabled && state.annotating) setAnnotating(false);
       state.measuring = enabled;
       wrap.classList.toggle('measuring', enabled);
       document.getElementById('btn-measure').classList.toggle('active-gold', enabled);
@@ -974,18 +1438,28 @@
       }
     }
 
+    function setAnnotating(enabled) {
+      if (enabled && state.measuring) setMeasuring(false);
+      state.annotating = enabled;
+      wrap.classList.toggle('annotating', enabled);
+      document.getElementById('btn-pin').classList.toggle('active-purple', enabled);
+      document.getElementById('pin-panel').classList.toggle('show', enabled || state.pins.length > 0);
+      if (!enabled) hoverSphere.visible = false;
+    }
+
+    // 鼠标交互
     renderer.domElement.addEventListener('pointerdown', e => { pointerDownPos = { x: e.clientX, y: e.clientY }; });
 
     renderer.domElement.addEventListener('pointermove', e => {
-      if (!state.measuring) return;
-      const hit = pickPoint(e.clientX, e.clientY);
+      if (!state.measuring && !state.annotating) return;
+      const hit = pickPoint(e.clientX, e.clientY, state.measuring);
       if (hit) {
         hoverSphere.visible = true;
         hoverSphere.position.copy(hit.world);
         hoverSphere.scale.setScalar(Math.max(state.modelRadius * 0.016, 0.6));
-        hoverSphere.material.color.setHex(hit.snapped ? 0xf59e0b : 0x3b82f6);
+        hoverSphere.material.color.setHex(state.annotating ? 0xa855f7 : (hit.snapped ? 0xf59e0b : 0x3b82f6));
 
-        if (hit.snapped) {
+        if (state.measuring && hit.snapped) {
           snapBadge.style.display = 'block';
           snapBadge.style.left = (e.clientX + 12) + 'px';
           snapBadge.style.top = (e.clientY - 22) + 'px';
@@ -993,7 +1467,7 @@
           snapBadge.style.display = 'none';
         }
 
-        if (state.pendingPoint) {
+        if (state.measuring && state.pendingPoint) {
           const wA = getWorldPoint(state.pendingPoint);
           previewLine.visible = true;
           previewLine.geometry.setFromPoints([wA, hit.world]);
@@ -1014,20 +1488,31 @@
     });
 
     renderer.domElement.addEventListener('pointerup', e => {
-      if (!state.measuring || e.button !== 0) return;
+      if (e.button !== 0) return;
       if (Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y) > 5) return;
-      const hit = pickPoint(e.clientX, e.clientY);
-      if (!hit) return;
 
-      if (!state.pendingPoint) {
-        state.pendingPoint = { part: hit.part, local: hit.local };
-        document.getElementById('measure-hint').textContent = '已选起点 A，请点击选择终点 B（按 ESC 取消）';
+      if (state.measuring) {
+        const hit = pickPoint(e.clientX, e.clientY, true);
+        if (!hit) return;
+        if (!state.pendingPoint) {
+          state.pendingPoint = { part: hit.part, local: hit.local };
+          document.getElementById('measure-hint').textContent = '已选起点 A，请点击选终点 B（ESC 取消）';
+        } else {
+          addMeasurement(state.pendingPoint, { part: hit.part, local: hit.local });
+          cancelPendingMeasure();
+        }
+      } else if (state.annotating) {
+        const hit = pickPoint(e.clientX, e.clientY, false);
+        if (hit) addPin(hit);
       } else {
-        addMeasurement(state.pendingPoint, { part: hit.part, local: hit.local });
-        cancelPendingMeasure();
+        // 普通浏览模式：单击直接选中 3D 零件，点空白处取消选中
+        const hit = pickPoint(e.clientX, e.clientY, false);
+        if (hit) selectPart(hit.part.id);
+        else if (state.selectedPartId !== null) selectPart(null);
       }
     });
 
+    // ---------- 视角与 ViewCube ----------
     function fitCamera(view = 'iso') {
       const r = state.modelRadius;
       const c = state.modelCenter;
@@ -1035,59 +1520,183 @@
       const dirs = {
         iso: new THREE.Vector3(1, 0.85, 1).normalize(),
         front: new THREE.Vector3(0, 0, 1),
+        back: new THREE.Vector3(0, 0, -1),
+        right: new THREE.Vector3(1, 0, 0),
+        left: new THREE.Vector3(-1, 0, 0),
         top: new THREE.Vector3(0, 1, 0.001).normalize(),
-        right: new THREE.Vector3(1, 0, 0)
+        bottom: new THREE.Vector3(0, -1, 0.001).normalize()
       };
-      camera.position.copy(c).addScaledVector(dirs[view] || dirs.iso, dist);
-      camera.near = Math.max(r * 0.002, 0.05);
-      camera.far = Math.max(r * 100, 10000);
-      camera.updateProjectionMatrix();
+      const d = dirs[view] || dirs.iso;
+
+      perspCamera.position.copy(c).addScaledVector(d, dist);
+      perspCamera.near = Math.max(r * 0.002, 0.05);
+      perspCamera.far = Math.max(r * 100, 10000);
+      perspCamera.updateProjectionMatrix();
+
+      const asp = window.innerWidth / window.innerHeight;
+      const halfH = r * 1.35;
+      orthoCamera.left = -halfH * asp;
+      orthoCamera.right = halfH * asp;
+      orthoCamera.top = halfH;
+      orthoCamera.bottom = -halfH;
+      orthoCamera.zoom = 1;
+      orthoCamera.position.copy(c).addScaledVector(d, dist);
+      orthoCamera.updateProjectionMatrix();
+
       controls.target.copy(c);
       controls.update();
     }
 
-    document.getElementById('btn-upload').onclick = () => document.getElementById('file-input').click();
-    document.getElementById('file-input').onchange = e => {
-      if (e.target.files[0]) loadStepFile(e.target.files[0]);
-      e.target.value = '';
+    // 同步 ViewCube 3D 朝向
+    const vcMat = new THREE.Matrix4();
+    function updateViewCube() {
+      vcMat.extractRotation(activeCamera.matrixWorldInverse);
+      const e = vcMat.elements;
+      // CSS Y 轴向下，翻转第 2 列与第 2 行符号
+      const cssM = [
+        e[0], -e[1], e[2], 0,
+        -e[4], e[5], -e[6], 0,
+        e[8], -e[9], e[10], 0,
+        0, 0, 0, 1
+      ];
+      viewcubeEl.style.transform = `matrix3d(${cssM.join(',')})`;
+    }
+
+    document.querySelectorAll('[data-vc]').forEach(face => {
+      face.addEventListener('click', () => fitCamera(face.dataset.vc));
+    });
+    document.getElementById('btn-vc-home').onclick = () => fitCamera('iso');
+
+    // ---------- 一键无 UI 高清截图 ----------
+    const shotModal = document.getElementById('shot-modal');
+    document.getElementById('btn-shot').onclick = () => shotModal.classList.add('show');
+    document.getElementById('btn-shot-close').onclick = () => shotModal.classList.remove('show');
+    document.getElementById('btn-shot-cancel').onclick = () => shotModal.classList.remove('show');
+
+    document.getElementById('btn-shot-export').onclick = () => {
+      const bgOpt = document.getElementById('sel-shot-bg').value;
+      const scale = Number(document.getElementById('sel-shot-scale').value);
+      const includeLabels = document.getElementById('chk-shot-labels').checked;
+      const hideHelpers = document.getElementById('chk-shot-hide-helpers').checked;
+
+      const prevGrid = gridHelper.visible;
+      const prevAxes = axesHelper.visible;
+      const prevSecHelper = sectionPlaneMesh.visible;
+      const prevPR = renderer.getPixelRatio();
+
+      if (hideHelpers) {
+        gridHelper.visible = false;
+        axesHelper.visible = false;
+        sectionPlaneMesh.visible = false;
+      }
+
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      renderer.setPixelRatio(scale);
+      renderer.setSize(w, h, false);
+      renderer.render(scene, activeCamera);
+
+      const outCanvas = document.createElement('canvas');
+      outCanvas.width = w * scale;
+      outCanvas.height = h * scale;
+      const ctx = outCanvas.getContext('2d');
+
+      // 绘制背景
+      if (bgOpt === 'white') {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, outCanvas.width, outCanvas.height);
+      } else if (bgOpt === 'current') {
+        if (state.bgMode === 'dark') {
+          const g = ctx.createRadialGradient(outCanvas.width*0.5, outCanvas.height*0.35, 0, outCanvas.width*0.5, outCanvas.height*0.5, outCanvas.width*0.7);
+          g.addColorStop(0, '#232a36'); g.addColorStop(1, '#12161f');
+          ctx.fillStyle = g;
+        } else if (state.bgMode === 'sw') {
+          const g = ctx.createLinearGradient(0, 0, 0, outCanvas.height);
+          g.addColorStop(0, '#b8cde0'); g.addColorStop(0.55, '#e4eef7'); g.addColorStop(1, '#f4f7fa');
+          ctx.fillStyle = g;
+        } else {
+          ctx.fillStyle = '#f8fafc';
+        }
+        ctx.fillRect(0, 0, outCanvas.width, outCanvas.height);
+      }
+
+      // 合成 WebGL 画布
+      ctx.drawImage(renderer.domElement, 0, 0, outCanvas.width, outCanvas.height);
+
+      // 可选：绘制测距标签和 3D 批注图钉
+      if (includeLabels) {
+        ctx.save();
+        ctx.scale(scale, scale);
+        ctx.font = '600 11.5px "Segoe UI", "Microsoft YaHei", sans-serif';
+        ctx.textBaseline = 'middle';
+
+        const drawPill = (x, y, text, bg, border, fg) => {
+          const padX = 8, bh = 22;
+          const tw = ctx.measureText(text).width;
+          const bw = tw + padX * 2;
+          const rx = x - bw / 2, ry = y - bh - 6;
+          ctx.fillStyle = bg;
+          ctx.strokeStyle = border;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.roundRect(rx, ry, bw, bh, 6);
+          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = fg;
+          ctx.fillText(text, rx + padX, ry + bh / 2);
+        };
+
+        for (const m of state.measurements) {
+          if (!m.pA.part.visible || !m.pB.part.visible) continue;
+          const mid = getWorldPoint(m.pA).add(getWorldPoint(m.pB)).multiplyScalar(0.5);
+          const scr = projectToScreen(mid);
+          if (scr.visible) drawPill(scr.x, scr.y, `${m.dist.toFixed(2)} mm`, 'rgba(15,23,42,0.92)', '#3b82f6', '#f8fafc');
+        }
+        if (state.showPins) {
+          for (const p of state.pins) {
+            if (!p.part.visible) continue;
+            const scr = projectToScreen(getWorldPoint(p));
+            if (scr.visible) drawPill(scr.x, scr.y, `#${p.num} ${p.text}`, 'rgba(24,18,43,0.92)', '#a855f7', '#f3e8ff');
+          }
+        }
+        ctx.restore();
+      }
+
+      // 恢复现场
+      gridHelper.visible = prevGrid;
+      axesHelper.visible = prevAxes;
+      sectionPlaneMesh.visible = prevSecHelper;
+      renderer.setPixelRatio(prevPR);
+      renderer.setSize(w, h, false);
+
+      // 触发下载
+      const a = document.createElement('a');
+      const baseName = document.getElementById('info-name').textContent.replace(/[^\w\u4e00-\u9fa5.-]/g, '_');
+      a.download = `${baseName}_snapshot.png`;
+      a.href = outCanvas.toDataURL('image/png');
+      a.click();
+      shotModal.classList.remove('show');
     };
+
+    // ---------- UI 事件绑定 ----------
+    document.getElementById('btn-upload').onclick = () => document.getElementById('file-input').click();
+    document.getElementById('file-input').onchange = e => { if (e.target.files[0]) loadStepFile(e.target.files[0]); e.target.value = ''; };
     document.getElementById('btn-demo').onclick = loadDemoAssembly;
 
     document.getElementById('sel-render-mode').onchange = e => { state.renderMode = e.target.value; refreshAllMaterials(); savePrefs(); };
-    document.getElementById('sel-color-mode').onchange = e => {
-      state.colorMode = e.target.value;
-      refreshAllMaterials();
-      renderPartTree();
-      savePrefs();
-    };
+    document.getElementById('sel-color-mode').onchange = e => { state.colorMode = e.target.value; refreshAllMaterials(); renderPartTree(); savePrefs(); };
     document.getElementById('btn-recolor').onclick = () => {
       const off = Math.random() * 360;
       state.parts.forEach((p, i) => { p.customColor = null; p.randomColor = goldenAngleColor(i, off); });
       state.colorMode = 'random';
       document.getElementById('sel-color-mode').value = 'random';
-      refreshAllMaterials();
-      renderPartTree();
-      savePrefs();
+      refreshAllMaterials(); renderPartTree(); savePrefs();
     };
 
-    document.getElementById('rng-angle').oninput = e => {
-      state.edgeAngle = Number(e.target.value);
-      document.getElementById('lbl-angle').textContent = state.edgeAngle + '°';
-      rebuildAllEdges();
-      savePrefs();
-    };
-    document.getElementById('rng-edge-op').oninput = e => {
-      state.edgeOpacity = Number(e.target.value) / 100;
-      document.getElementById('lbl-edge-op').textContent = e.target.value + '%';
-      refreshAllMaterials();
-      savePrefs();
-    };
-    document.getElementById('inp-edge-color').oninput = e => {
-      state.edgeColor = e.target.value;
-      refreshAllMaterials();
-      savePrefs();
-    };
+    document.getElementById('rng-angle').oninput = e => { state.edgeAngle = Number(e.target.value); document.getElementById('lbl-angle').textContent = state.edgeAngle + '°'; rebuildAllEdges(); savePrefs(); };
+    document.getElementById('rng-edge-op').oninput = e => { state.edgeOpacity = Number(e.target.value) / 100; document.getElementById('lbl-edge-op').textContent = e.target.value + '%'; refreshAllMaterials(); savePrefs(); };
+    document.getElementById('inp-edge-color').oninput = e => { state.edgeColor = e.target.value; refreshAllMaterials(); savePrefs(); };
 
+    // 爆炸控制
     document.getElementById('btn-explode').onclick = () => {
       const bar = document.getElementById('explode-bar');
       const show = !bar.classList.contains('show');
@@ -1095,76 +1704,103 @@
       document.getElementById('btn-explode').classList.toggle('active', show);
     };
     document.getElementById('sel-explode-mode').onchange = e => { state.explodeMode = e.target.value; applyExplode(); };
-    document.getElementById('rng-explode').oninput = e => {
-      state.explodeFactor = Number(e.target.value);
-      document.getElementById('lbl-explode').textContent = state.explodeFactor + '%';
-      applyExplode();
+    document.getElementById('rng-explode').oninput = e => { state.explodeFactor = Number(e.target.value); document.getElementById('lbl-explode').textContent = state.explodeFactor + '%'; applyExplode(); };
+    document.getElementById('btn-explode-60').onclick = () => { state.explodeFactor = 60; document.getElementById('rng-explode').value = 60; document.getElementById('lbl-explode').textContent = '60%'; applyExplode(); };
+    document.getElementById('btn-explode-reset').onclick = () => { state.explodeFactor = 0; document.getElementById('rng-explode').value = 0; document.getElementById('lbl-explode').textContent = '0%'; applyExplode(); };
+
+    // 剖面控制
+    document.getElementById('btn-section').onclick = () => {
+      state.section.enabled = !state.section.enabled;
+      document.getElementById('btn-section').classList.toggle('active', state.section.enabled);
+      document.getElementById('section-panel').classList.toggle('show', state.section.enabled);
+      updateSectionPlane();
     };
-    document.getElementById('btn-explode-60').onclick = () => {
-      state.explodeFactor = 60;
-      document.getElementById('rng-explode').value = 60;
-      document.getElementById('lbl-explode').textContent = '60%';
-      applyExplode();
+    document.getElementById('btn-section-off').onclick = () => {
+      state.section.enabled = false;
+      document.getElementById('btn-section').classList.remove('active');
+      document.getElementById('section-panel').classList.remove('show');
+      updateSectionPlane();
     };
-    document.getElementById('btn-explode-reset').onclick = () => {
-      state.explodeFactor = 0;
-      document.getElementById('rng-explode').value = 0;
-      document.getElementById('lbl-explode').textContent = '0%';
-      applyExplode();
+    document.querySelectorAll('[data-axis]').forEach(btn => {
+      btn.onclick = () => {
+        state.section.axis = btn.dataset.axis;
+        document.querySelectorAll('[data-axis]').forEach(b => b.classList.toggle('active', b === btn));
+        updateSectionPlane();
+      };
+    });
+    document.getElementById('rng-sec-pos').oninput = e => {
+      state.section.percent = Number(e.target.value);
+      document.getElementById('lbl-sec-pos').textContent = state.section.percent + '%';
+      updateSectionPlane();
+    };
+    document.getElementById('btn-sec-flip').onclick = () => { state.section.flip = !state.section.flip; updateSectionPlane(); };
+    document.getElementById('btn-sec-plane').onclick = e => {
+      state.section.showHelper = !state.section.showHelper;
+      e.target.classList.toggle('active', state.section.showHelper);
+      updateSectionPlane();
     };
 
+    // 测距、批注、投影
     document.getElementById('btn-measure').onclick = () => setMeasuring(!state.measuring);
     document.getElementById('btn-clear-measure').onclick = clearMeasurements;
+    document.getElementById('btn-pin').onclick = () => setAnnotating(!state.annotating);
+    document.getElementById('btn-clear-pins').onclick = clearPins;
+    document.getElementById('btn-pin-vis').onclick = e => {
+      state.showPins = !state.showPins;
+      e.target.classList.toggle('active', state.showPins);
+      e.target.textContent = state.showPins ? '显示' : '已隐藏';
+      updateAllPins();
+    };
+    document.getElementById('btn-proj').onclick = () => switchCameraType(state.cameraType === 'perspective' ? 'ortho' : 'perspective');
 
-    document.querySelectorAll('[data-view]').forEach(btn => { btn.onclick = () => fitCamera(btn.dataset.view); });
-    document.getElementById('btn-fit').onclick = () => fitCamera('iso');
     document.getElementById('sel-bg').onchange = e => applyBackground(e.target.value);
-    document.getElementById('btn-grid').onclick = e => {
-      state.showGrid = !state.showGrid;
-      gridHelper.visible = state.showGrid;
-      e.target.classList.toggle('active', state.showGrid);
-      savePrefs();
-    };
-    document.getElementById('btn-axes').onclick = e => {
-      state.showAxes = !state.showAxes;
-      axesHelper.visible = state.showAxes;
-      e.target.classList.toggle('active', state.showAxes);
-      savePrefs();
-    };
+    document.getElementById('btn-grid').onclick = e => { state.showGrid = !state.showGrid; gridHelper.visible = state.showGrid; e.target.classList.toggle('active', state.showGrid); savePrefs(); };
+    document.getElementById('btn-axes').onclick = e => { state.showAxes = !state.showAxes; axesHelper.visible = state.showAxes; e.target.classList.toggle('active', state.showAxes); savePrefs(); };
 
+    // 快捷键
     window.addEventListener('keydown', e => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
       if (e.key === 'm' || e.key === 'M') setMeasuring(!state.measuring);
+      if (e.key === 'p' || e.key === 'P') setAnnotating(!state.annotating);
       if (e.key === 'Escape') {
         if (state.pendingPoint) cancelPendingMeasure();
         else if (state.measuring) setMeasuring(false);
+        else if (state.annotating) setAnnotating(false);
       }
     });
 
+    // 拖拽上传
     const dropOverlay = document.getElementById('drop-overlay');
     window.addEventListener('dragover', e => { e.preventDefault(); dropOverlay.classList.add('show'); });
     window.addEventListener('dragleave', e => { if (e.relatedTarget === null) dropOverlay.classList.remove('show'); });
     window.addEventListener('drop', e => {
-      e.preventDefault();
-      dropOverlay.classList.remove('show');
+      e.preventDefault(); dropOverlay.classList.remove('show');
       const file = e.dataTransfer.files[0];
       if (file) loadStepFile(file);
     });
 
+    // 自适应窗口
     window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
+      const asp = window.innerWidth / window.innerHeight;
+      perspCamera.aspect = asp;
+      perspCamera.updateProjectionMatrix();
+      const halfH = (orthoCamera.top - orthoCamera.bottom) / 2;
+      orthoCamera.left = -halfH * asp;
+      orthoCamera.right = halfH * asp;
+      orthoCamera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
+    // 渲染循环
     function animate() {
       requestAnimationFrame(animate);
       controls.update();
-      renderer.render(scene, camera);
+      renderer.render(scene, activeCamera);
+      updateViewCube();
+
       if (state.measurements.length > 0) {
         for (const m of state.measurements) {
-          const wA = getWorldPoint(m.pA);
-          const wB = getWorldPoint(m.pB);
-          const mid = wA.add(wB).multiplyScalar(0.5);
+          const mid = getWorldPoint(m.pA).add(getWorldPoint(m.pB)).multiplyScalar(0.5);
           const scr = projectToScreen(mid);
           if (scr.visible && m.pA.part.visible && m.pB.part.visible) {
             m.labelEl.style.display = 'block';
@@ -1172,6 +1808,21 @@
             m.labelEl.style.top = (scr.y - 6) + 'px';
           } else {
             m.labelEl.style.display = 'none';
+          }
+        }
+      }
+
+      if (state.pins.length > 0) {
+        for (const p of state.pins) {
+          const w = getWorldPoint(p);
+          const scr = projectToScreen(w);
+          const clipped = state.section.enabled && clipPlane.distanceToPoint(w) < -1e-3;
+          if (state.showPins && scr.visible && p.part.visible && !clipped) {
+            p.labelEl.style.display = 'inline-flex';
+            p.labelEl.style.left = scr.x + 'px';
+            p.labelEl.style.top = (scr.y - 10) + 'px';
+          } else {
+            p.labelEl.style.display = 'none';
           }
         }
       }
