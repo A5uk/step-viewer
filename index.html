@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>STEP 3D 模型查看器</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#141820" />
+  <style>
+    :root {
+      --bg-panel: rgba(22, 26, 34, 0.88);
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #e6edf3;
+      --text-dim: #8b949e;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --gold: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    html, body { width: 100%; height: 100%; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; background: #141820; color: var(--text); }
+    #canvas-wrap { position: fixed; inset: 0; width: 100%; height: 100%; }
+    #canvas-wrap.measuring { cursor: crosshair; }
+
+    .toolbar {
+      position: fixed; top: 12px; left: 50%; transform: translateX(-50%);
+      display: flex; align-items: center; gap: 6px; flex-wrap: nowrap;
+      padding: 6px 10px; border-radius: 12px;
+      background: var(--bg-panel); border: 1px solid var(--border);
+      backdrop-filter: blur(12px); box-shadow: 0 8px 28px rgba(0,0,0,0.35);
+      z-index: 30; max-width: calc(100vw - 24px); overflow-x: auto;
+    }
+    .toolbar::-webkit-scrollbar { height: 4px; }
+    .tb-sep { width: 1px; height: 22px; background: var(--border); margin: 0 2px; flex-shrink: 0; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 6px 10px; border-radius: 8px; border: 1px solid transparent;
+      background: rgba(255,255,255,0.06); color: var(--text);
+      font-size: 12px; font-weight: 500; cursor: pointer; white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .btn:hover { background: rgba(255,255,255,0.14); }
+    .btn.primary { background: var(--accent); color: #fff; }
+    .btn.primary:hover { background: var(--accent-hover); }
+    .btn.active { background: rgba(59,130,246,0.28); border-color: var(--accent); color: #93c5fd; }
+    .btn.active-gold { background: rgba(245,158,11,0.24); border-color: var(--gold); color: #fcd34d; }
+    .btn-sm { padding: 4px 8px; font-size: 11px; }
+    .btn-icon { padding: 6px 8px; }
+    select.tb-select {
+      background: rgba(255,255,255,0.08); color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 5px 8px; font-size: 12px; outline: none; cursor: pointer;
+    }
+    select.tb-select option { background: #1c212b; color: var(--text); }
+
+    .side-panel {
+      position: fixed; top: 68px; right: 12px; bottom: 12px; width: 278px;
+      display: flex; flex-direction: column; gap: 10px;
+      z-index: 25; pointer-events: none;
+    }
+    .panel-card {
+      background: var(--bg-panel); border: 1px solid var(--border);
+      border-radius: 12px; backdrop-filter: blur(12px);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.3); pointer-events: auto;
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .panel-card.tree-card { flex: 1; min-height: 160px; }
+    .panel-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 9px 12px; border-bottom: 1px solid var(--border);
+      font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .panel-body { padding: 10px 12px; display: flex; flex-direction: column; gap: 9px; font-size: 12px; }
+    .panel-card.collapsed .panel-body, .panel-card.collapsed .tree-list { display: none; }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .row label { color: var(--text-dim); font-size: 11px; white-space: nowrap; }
+    input[type="range"] { flex: 1; accent-color: var(--accent); cursor: pointer; }
+    input[type="color"] { width: 24px; height: 22px; border: 1px solid var(--border); border-radius: 4px; background: none; cursor: pointer; padding: 0; }
+
+    .tree-list { overflow-y: auto; padding: 6px; flex: 1; display: flex; flex-direction: column; gap: 3px; }
+    .tree-item {
+      display: flex; align-items: center; gap: 6px;
+      padding: 5px 7px; border-radius: 7px; cursor: pointer;
+      font-size: 12px; transition: background 0.12s;
+    }
+    .tree-item:hover { background: rgba(255,255,255,0.08); }
+    .tree-item.selected { background: rgba(59,130,246,0.25); outline: 1px solid rgba(59,130,246,0.6); }
+    .tree-item.hidden-part { opacity: 0.45; }
+    .tree-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tree-color { width: 16px; height: 16px; border: none; border-radius: 4px; cursor: pointer; flex-shrink: 0; background: none; }
+    .tree-eye { background: none; border: none; color: var(--text-dim); cursor: pointer; font-size: 13px; padding: 0 2px; }
+    .tree-eye:hover { color: var(--text); }
+
+    .measure-panel {
+      position: fixed; top: 68px; left: 12px; width: 265px; max-height: 55vh;
+      background: var(--bg-panel); border: 1px solid var(--border);
+      border-radius: 12px; backdrop-filter: blur(12px);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.3); z-index: 25;
+      display: none; flex-direction: column; overflow: hidden;
+    }
+    .measure-panel.show { display: flex; }
+    .measure-hint {
+      padding: 8px 12px; font-size: 11px; color: #fcd34d;
+      background: rgba(245,158,11,0.1); border-bottom: 1px solid var(--border);
+    }
+    .measure-list { overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+    .measure-item {
+      background: rgba(255,255,255,0.05); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 9px; font-size: 11px;
+    }
+    .measure-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+    .measure-dist { font-size: 13px; font-weight: 700; color: #60a5fa; }
+    .measure-deltas { display: flex; gap: 8px; color: var(--text-dim); font-family: ui-monospace, Consolas, monospace; font-size: 10.5px; }
+    .measure-del { background: none; border: none; color: var(--text-dim); cursor: pointer; font-size: 13px; }
+    .measure-del:hover { color: var(--danger); }
+
+    .info-panel {
+      position: fixed; bottom: 12px; left: 12px;
+      background: var(--bg-panel); border: 1px solid var(--border);
+      border-radius: 10px; padding: 9px 13px; backdrop-filter: blur(10px);
+      font-size: 11.5px; line-height: 1.55; z-index: 20; max-width: 310px;
+    }
+    .info-title { font-weight: 600; color: #93c5fd; margin-bottom: 3px; word-break: break-all; }
+    .info-meta { color: var(--text-dim); font-family: ui-monospace, Consolas, monospace; font-size: 11px; }
+
+    .explode-bar {
+      position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+      display: none; align-items: center; gap: 10px;
+      padding: 8px 14px; border-radius: 999px;
+      background: var(--bg-panel); border: 1px solid var(--border);
+      backdrop-filter: blur(12px); box-shadow: 0 8px 28px rgba(0,0,0,0.4);
+      z-index: 28;
+    }
+    .explode-bar.show { display: flex; }
+    .explode-bar input[type="range"] { width: 150px; }
+    .explode-val { font-family: ui-monospace, Consolas, monospace; font-size: 12px; width: 38px; text-align: right; color: #93c5fd; }
+
+    #labels-layer { position: fixed; inset: 0; pointer-events: none; z-index: 15; overflow: hidden; }
+    .m-label {
+      position: absolute; transform: translate(-50%, -100%);
+      background: rgba(15, 23, 42, 0.9); color: #f8fafc;
+      border: 1px solid #3b82f6; border-radius: 6px;
+      padding: 2px 7px; font-size: 11px; font-weight: 600;
+      font-family: ui-monospace, Consolas, monospace;
+      white-space: nowrap; box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    }
+    .m-label.preview { border-color: var(--gold); color: #fde68a; }
+    .snap-badge {
+      position: fixed; pointer-events: none; z-index: 35; display: none;
+      background: rgba(245, 158, 11, 0.92); color: #111;
+      padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 700;
+    }
+
+    .overlay {
+      position: fixed; inset: 0; z-index: 50; display: none;
+      align-items: center; justify-content: center; flex-direction: column; gap: 14px;
+      background: rgba(10, 14, 22, 0.78); backdrop-filter: blur(6px);
+      text-align: center; padding: 24px;
+    }
+    .overlay.show { display: flex; }
+    .drop-box {
+      border: 2px dashed var(--accent); border-radius: 16px;
+      padding: 36px 52px; background: rgba(59,130,246,0.1);
+      font-size: 18px; font-weight: 600;
+    }
+    .spinner {
+      width: 38px; height: 38px; border: 3px solid rgba(255,255,255,0.15);
+      border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .err-card {
+      max-width: 520px; background: #1e2430; border: 1px solid rgba(239,68,68,0.5);
+      border-radius: 14px; padding: 22px 26px; text-align: left; line-height: 1.65; font-size: 13px;
+    }
+    .err-card h3 { color: #fca5a5; margin-bottom: 10px; font-size: 16px; }
+    .err-card code { background: rgba(0,0,0,0.4); padding: 2px 6px; border-radius: 4px; color: #93c5fd; }
+  </style>
+
+  <!-- __IMPORTMAP_BLOCK_START__ -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./libs/three.module.js"
+    }
+  }
+  </script>
+  <!-- __IMPORTMAP_BLOCK_END__ -->
+</head>
+<body>
+  <div id="canvas-wrap"></div>
+  <div id="labels-layer"></div>
+  <div id="snap-badge" class="snap-badge">顶点吸附</div>
+
+  <div class="toolbar">
+    <button class="btn primary" id="btn-upload" title="打开本地 .step / .stp / .iges 文件">📂 打开 STEP</button>
+    <input type="file" id="file-input" accept=".step,.stp,.iges,.igs,.brep" style="display:none" />
+    <button class="btn" id="btn-demo" title="加载内置机械法兰装配体">⚙️ 示例</button>
+
+    <div class="tb-sep"></div>
+
+    <select class="tb-select" id="sel-render-mode" title="显示模式">
+      <option value="shaded-edges" selected>带边线上色 (SW)</option>
+      <option value="shaded">着色</option>
+      <option value="hlr">工程描线 (HLR)</option>
+      <option value="wireframe">线框</option>
+    </select>
+
+    <select class="tb-select" id="sel-color-mode" title="染色模式">
+      <option value="pastel" selected>CAD 柔和配色</option>
+      <option value="random">高对比随机</option>
+      <option value="original">原始颜色</option>
+      <option value="metal">统一金属 (铝)</option>
+    </select>
+    <button class="btn btn-icon" id="btn-recolor" title="随机换色">🎲</button>
+
+    <div class="tb-sep"></div>
+
+    <button class="btn" id="btn-explode" title="爆炸视图">💥 爆炸</button>
+    <button class="btn" id="btn-measure" title="点对点测距 (快捷键 M)">📏 测距 (M)</button>
+
+    <div class="tb-sep"></div>
+
+    <button class="btn btn-sm" data-view="iso">等轴</button>
+    <button class="btn btn-sm" data-view="front">前</button>
+    <button class="btn btn-sm" data-view="top">顶</button>
+    <button class="btn btn-sm" data-view="right">右</button>
+    <button class="btn btn-sm" id="btn-fit" title="重置视角">🎯</button>
+
+    <div class="tb-sep"></div>
+
+    <select class="tb-select" id="sel-bg" title="背景风格">
+      <option value="dark">工业深色</option>
+      <option value="sw">SW 浅蓝</option>
+      <option value="light">纯白</option>
+    </select>
+    <button class="btn btn-sm active" id="btn-grid">网格</button>
+    <button class="btn btn-sm active" id="btn-axes">坐标</button>
+  </div>
+
+  <div class="measure-panel" id="measure-panel">
+    <div class="panel-header" style="cursor:default">
+      <span>📏 点对点测距</span>
+      <button class="btn btn-sm" id="btn-clear-measure">清空</button>
+    </div>
+    <div class="measure-hint" id="measure-hint">点击模型选择起点 A（靠近边角自动吸附顶点，ESC 取消当前点）</div>
+    <div class="measure-list" id="measure-list"></div>
+  </div>
+
+  <div class="side-panel">
+    <div class="panel-card" id="card-edge">
+      <div class="panel-header" onclick="this.parentElement.classList.toggle('collapsed')">
+        <span>✏️ 描线设置</span><span>▾</span>
+      </div>
+      <div class="panel-body">
+        <div class="row">
+          <label>特征角度 <span id="lbl-angle">20°</span></label>
+          <input type="range" id="rng-angle" min="1" max="60" value="20" />
+        </div>
+        <div class="row">
+          <label>描线不透明度 <span id="lbl-edge-op">85%</span></label>
+          <input type="range" id="rng-edge-op" min="10" max="100" value="85" />
+        </div>
+        <div class="row">
+          <label>描线颜色</label>
+          <input type="color" id="inp-edge-color" value="#111827" />
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-card tree-card" id="card-tree">
+      <div class="panel-header" onclick="this.parentElement.classList.toggle('collapsed')">
+        <span>🧩 零件树 (<span id="part-count">0</span>)</span><span>▾</span>
+      </div>
+      <div class="tree-list" id="tree-list"></div>
+    </div>
+  </div>
+
+  <div class="info-panel">
+    <div class="info-title" id="info-name">加载中...</div>
+    <div class="info-meta" id="info-stats">--</div>
+    <div class="info-meta" id="info-bbox">--</div>
+  </div>
+
+  <div class="explode-bar" id="explode-bar">
+    <select class="tb-select" id="sel-explode-mode">
+      <option value="radial">径向爆炸</option>
+      <option value="axial">轴向爆炸 (Z/Y)</option>
+    </select>
+    <input type="range" id="rng-explode" min="0" max="100" value="0" />
+    <span class="explode-val" id="lbl-explode">0%</span>
+    <button class="btn btn-sm primary" id="btn-explode-60">60%</button>
+    <button class="btn btn-sm" id="btn-explode-reset">复原</button>
+  </div>
+
+  <div class="overlay" id="drop-overlay">
+    <div class="drop-box">松开鼠标以解析 STEP / IGES 模型</div>
+  </div>
+
+  <div class="overlay" id="loading-overlay">
+    <div class="spinner"></div>
+    <div id="loading-text">正在解析 STEP 模型，请稍候...</div>
+  </div>
+
+  <div class="overlay" id="error-overlay">
+    <div class="err-card">
+      <h3>⚠️ 依赖加载失败</h3>
+      <p>请确认 <code>./libs/</code> 目录下已包含以下 4 个文件，并通过本地服务或 GitHub Pages 访问：</p>
+      <ul style="margin:8px 0 12px 18px; color:#cbd5e1;">
+        <li><code>libs/three.module.js</code></li>
+        <li><code>libs/OrbitControls.js</code></li>
+        <li><code>libs/occt-import-js.js</code></li>
+        <li><code>libs/occt-import-js.wasm</code></li>
+      </ul>
+      <p id="error-detail" style="margin-top:10px; font-size:11px; color:#94a3b8;"></p>
+    </div>
+  </div>
+
+  <!-- __INLINE_LIBS_PLACEHOLDER__ -->
+  <!-- __OCCT_SCRIPT_START__ -->
+  <script src="./libs/occt-import-js.js" onerror="window.__OCCT_LOAD_ERR=true"></script>
+  <!-- __OCCT_SCRIPT_END__ -->
+
+  <script type="module">
+    // 注册离线 PWA Service Worker (仅在 http/https 下生效)
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    let THREE, OrbitControls;
+    try {
+      if (window.__INLINE_THREE_URL__ && window.__INLINE_ORBIT_URL__) {
+        THREE = await import(window.__INLINE_THREE_URL__);
+        ({ OrbitControls } = await import(window.__INLINE_ORBIT_URL__));
+      } else {
+        THREE = await import('three');
+        ({ OrbitControls } = await import('./libs/OrbitControls.js'));
+      }
+    } catch (e) {
+      document.getElementById('error-detail').textContent = '错误详情: ' + e.message;
+      document.getElementById('error-overlay').classList.add('show');
+      throw e;
+    }
+
+    // ---------- 偏好记忆 (localStorage) ----------
+    const PREF_KEY = 'step_viewer_prefs_v1';
+    function loadPrefs() {
+      try { return JSON.parse(localStorage.getItem(PREF_KEY) || '{}'); } catch { return {}; }
+    }
+    function savePrefs() {
+      try {
+        localStorage.setItem(PREF_KEY, JSON.stringify({
+          renderMode: state.renderMode,
+          colorMode: state.colorMode,
+          edgeAngle: state.edgeAngle,
+          edgeOpacity: state.edgeOpacity,
+          edgeColor: state.edgeColor,
+          bgMode: state.bgMode,
+          showGrid: state.showGrid,
+          showAxes: state.showAxes
+        }));
+      } catch {}
+    }
+    const saved = loadPrefs();
+
+    const wrap = document.getElementById('canvas-wrap');
+    const labelsLayer = document.getElementById('labels-layer');
+    const snapBadge = document.getElementById('snap-badge');
+
+    const state = {
+      renderMode: saved.renderMode || 'shaded-edges',
+      colorMode: saved.colorMode || 'pastel',
+      edgeAngle: saved.edgeAngle ?? 20,
+      edgeOpacity: saved.edgeOpacity ?? 0.85,
+      edgeColor: saved.edgeColor || '#111827',
+      bgMode: saved.bgMode || 'dark',
+      showGrid: saved.showGrid ?? true,
+      showAxes: saved.showAxes ?? true,
+      explodeFactor: 0,
+      explodeMode: 'radial',
+      measuring: false,
+      selectedPartId: null,
+      parts: [],
+      measurements: [],
+      pendingPoint: null,
+      modelRadius: 50,
+      modelCenter: new THREE.Vector3(),
+      occt: null
+    };
+
+    // 同步 UI 控件到记忆状态
+    document.getElementById('sel-render-mode').value = state.renderMode;
+    document.getElementById('sel-color-mode').value = state.colorMode;
+    document.getElementById('rng-angle').value = state.edgeAngle;
+    document.getElementById('lbl-angle').textContent = state.edgeAngle + '°';
+    document.getElementById('rng-edge-op').value = Math.round(state.edgeOpacity * 100);
+    document.getElementById('lbl-edge-op').textContent = Math.round(state.edgeOpacity * 100) + '%';
+    document.getElementById('inp-edge-color').value = state.edgeColor;
+    document.getElementById('sel-bg').value = state.bgMode;
+    document.getElementById('btn-grid').classList.toggle('active', state.showGrid);
+    document.getElementById('btn-axes').classList.toggle('active', state.showAxes);
+
+    const CAD_PASTEL = [
+      0x7aa6c2, 0x95b8a6, 0xd4a373, 0xb59ec4, 0xc98a8a,
+      0x89b0ae, 0xd9c282, 0x8da9c4, 0xa3b18a, 0xc79f8b,
+      0x99a8b2, 0xb8c0a8, 0xc2a8b8
+    ];
+
+    // ---------- Three.js 基础场景 ----------
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100000);
+    camera.position.set(140, 110, 150);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    wrap.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x3b4252, 0.95));
+    const dirLight1 = new THREE.DirectionalLight(0xffffff, 1.15);
+    dirLight1.position.set(120, 200, 150);
+    scene.add(dirLight1);
+    const dirLight2 = new THREE.DirectionalLight(0xdbeafe, 0.55);
+    dirLight2.position.set(-150, -80, -120);
+    scene.add(dirLight2);
+
+    const gridHelper = new THREE.GridHelper(300, 30, 0x3b4252, 0x242a36);
+    gridHelper.visible = state.showGrid;
+    scene.add(gridHelper);
+    const axesHelper = new THREE.AxesHelper(60);
+    axesHelper.visible = state.showAxes;
+    scene.add(axesHelper);
+
+    const modelRoot = new THREE.Group();
+    scene.add(modelRoot);
+
+    const measureGroup = new THREE.Group();
+    scene.add(measureGroup);
+
+    const hoverSphere = new THREE.Mesh(
+      new THREE.SphereGeometry(1, 14, 14),
+      new THREE.MeshBasicMaterial({ color: 0x3b82f6, depthTest: false, transparent: true, opacity: 0.9 })
+    );
+    hoverSphere.renderOrder = 999;
+    hoverSphere.visible = false;
+    scene.add(hoverSphere);
+
+    const previewLineMat = new THREE.LineDashedMaterial({
+      color: 0xf59e0b, dashSize: 2, gapSize: 1.5, depthTest: false, transparent: true, opacity: 0.95
+    });
+    const previewLine = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+      previewLineMat
+    );
+    previewLine.renderOrder = 998;
+    previewLine.visible = false;
+    scene.add(previewLine);
+
+    const previewLabel = document.createElement('div');
+    previewLabel.className = 'm-label preview';
+    previewLabel.style.display = 'none';
+    labelsLayer.appendChild(previewLabel);
+
+    function applyBackground(mode) {
+      state.bgMode = mode;
+      if (mode === 'dark') {
+        wrap.style.background = 'radial-gradient(circle at 50% 35%, #232a36 0%, #12161f 100%)';
+      } else if (mode === 'sw') {
+        wrap.style.background = 'linear-gradient(180deg, #b8cde0 0%, #e4eef7 55%, #f4f7fa 100%)';
+      } else {
+        wrap.style.background = '#f8fafc';
+      }
+      savePrefs();
+    }
+    applyBackground(state.bgMode);
+
+    function goldenAngleColor(idx, offset = 0) {
+      const h = ((idx * 137.508 + offset) % 360) / 360;
+      const c = new THREE.Color();
+      c.setHSL(h, 0.62, 0.56);
+      return c;
+    }
+
+    function getPartColor(part) {
+      if (part.customColor) return new THREE.Color(part.customColor);
+      if (state.colorMode === 'original') return part.origColor.clone();
+      if (state.colorMode === 'metal') return new THREE.Color(0xcbd5e1);
+      if (state.colorMode === 'random') return part.randomColor.clone();
+      return part.pastelColor.clone();
+    }
+
+    function updatePartAppearance(part) {
+      const isSelected = state.selectedPartId === part.id;
+      const mat = part.mesh.material;
+      const col = getPartColor(part);
+
+      if (state.renderMode === 'hlr') {
+        mat.color.setHex(0xf8fafc);
+        mat.metalness = 0.0;
+        mat.roughness = 1.0;
+        mat.wireframe = false;
+        mat.emissive.setHex(isSelected ? 0x1d4ed8 : 0x000000);
+        mat.emissiveIntensity = isSelected ? 0.25 : 0;
+        part.edgeLine.visible = part.visible;
+      } else if (state.renderMode === 'wireframe') {
+        mat.color.copy(col);
+        mat.wireframe = true;
+        mat.metalness = 0.1;
+        mat.roughness = 0.5;
+        mat.emissive.setHex(isSelected ? 0x2563eb : 0x000000);
+        mat.emissiveIntensity = isSelected ? 0.35 : 0;
+        part.edgeLine.visible = false;
+      } else {
+        mat.color.copy(col);
+        mat.wireframe = false;
+        mat.metalness = state.colorMode === 'metal' ? 0.65 : 0.22;
+        mat.roughness = state.colorMode === 'metal' ? 0.32 : 0.45;
+        mat.emissive.setHex(isSelected ? 0x2563eb : 0x000000);
+        mat.emissiveIntensity = isSelected ? 0.35 : 0;
+        part.edgeLine.visible = part.visible && state.renderMode === 'shaded-edges';
+      }
+
+      part.edgeLine.material.color.set(state.edgeColor);
+      part.edgeLine.material.opacity = state.edgeOpacity;
+      part.edgeLine.material.transparent = state.edgeOpacity < 1;
+      part.group.visible = part.visible;
+    }
+
+    function rebuildAllEdges() {
+      for (const part of state.parts) {
+        part.edgeLine.geometry.dispose();
+        part.edgeLine.geometry = new THREE.EdgesGeometry(part.mesh.geometry, state.edgeAngle);
+        updatePartAppearance(part);
+      }
+    }
+
+    function refreshAllMaterials() {
+      for (const part of state.parts) updatePartAppearance(part);
+    }
+
+    function clearModel() {
+      clearMeasurements();
+      state.selectedPartId = null;
+      state.explodeFactor = 0;
+      document.getElementById('rng-explode').value = 0;
+      document.getElementById('lbl-explode').textContent = '0%';
+
+      for (const part of state.parts) {
+        part.mesh.geometry.dispose();
+        part.mesh.material.dispose();
+        part.edgeLine.geometry.dispose();
+        part.edgeLine.material.dispose();
+      }
+      state.parts = [];
+      while (modelRoot.children.length) modelRoot.remove(modelRoot.children[0]);
+    }
+
+    function finalizeLoadedModel(displayName, rawParts) {
+      clearModel();
+      const randOffset = Math.random() * 360;
+      let totalTris = 0;
+
+      rawParts.forEach((rp, idx) => {
+        const geom = rp.geometry;
+        if (!geom.attributes.normal) geom.computeVertexNormals();
+        const triCount = geom.index ? geom.index.count / 3 : geom.attributes.position.count / 3;
+        totalTris += Math.round(triCount);
+
+        const mat = new THREE.MeshStandardMaterial({
+          color: 0x8aa4be,
+          metalness: 0.22,
+          roughness: 0.45,
+          polygonOffset: true,
+          polygonOffsetFactor: 1,
+          polygonOffsetUnits: 1,
+          side: THREE.DoubleSide
+        });
+
+        const mesh = new THREE.Mesh(geom, mat);
+        const edgeGeom = new THREE.EdgesGeometry(geom, state.edgeAngle);
+        const edgeMat = new THREE.LineBasicMaterial({
+          color: state.edgeColor,
+          transparent: state.edgeOpacity < 1,
+          opacity: state.edgeOpacity
+        });
+        const edgeLine = new THREE.LineSegments(edgeGeom, edgeMat);
+
+        const group = new THREE.Group();
+        group.add(mesh);
+        group.add(edgeLine);
+        modelRoot.add(group);
+
+        const partObj = {
+          id: idx,
+          name: rp.name || `零件_${idx + 1}`,
+          group,
+          mesh,
+          edgeLine,
+          origColor: rp.color ? new THREE.Color(rp.color[0], rp.color[1], rp.color[2]) : new THREE.Color(0x94a3b8),
+          customColor: null,
+          pastelColor: new THREE.Color(CAD_PASTEL[idx % CAD_PASTEL.length]),
+          randomColor: goldenAngleColor(idx, randOffset),
+          visible: true,
+          baseCenter: new THREE.Vector3(),
+          explodeDirRadial: new THREE.Vector3(),
+          explodeDirAxial: new THREE.Vector3()
+        };
+        mesh.userData.part = partObj;
+        state.parts.push(partObj);
+      });
+
+      const box = new THREE.Box3().setFromObject(modelRoot);
+      const size = new THREE.Vector3();
+      const center = new THREE.Vector3();
+      box.getSize(size);
+      box.getCenter(center);
+
+      modelRoot.position.set(-center.x, -box.min.y, -center.z);
+      modelRoot.updateMatrixWorld(true);
+
+      const worldBox = new THREE.Box3().setFromObject(modelRoot);
+      worldBox.getCenter(state.modelCenter);
+      const sphere = new THREE.Sphere();
+      worldBox.getBoundingSphere(sphere);
+      state.modelRadius = Math.max(sphere.radius, 1);
+
+      state.parts.forEach((p, idx) => {
+        const pb = new THREE.Box3().setFromObject(p.mesh);
+        pb.getCenter(p.baseCenter);
+        const dir = p.baseCenter.clone().sub(state.modelCenter);
+        if (dir.lengthSq() < 1e-4) dir.set(Math.cos(idx), 0.5, Math.sin(idx));
+        p.explodeDirRadial.copy(dir.normalize());
+        const dy = p.baseCenter.y - state.modelCenter.y;
+        p.explodeDirAxial.set(0, dy >= 0 ? 1 : -1, 0).multiplyScalar(Math.max(0.35, Math.abs(dy) / (size.y * 0.5 + 1e-4)));
+      });
+
+      const gridScale = Math.max(size.x, size.z, 60) * 2.2;
+      gridHelper.scale.setScalar(gridScale / 300);
+      axesHelper.scale.setScalar(Math.max(state.modelRadius * 0.6, 15) / 60);
+
+      refreshAllMaterials();
+      renderPartTree();
+      fitCamera('iso');
+
+      document.getElementById('info-name').textContent = displayName;
+      document.getElementById('info-stats').textContent = `零件: ${state.parts.length}  |  三角面: ${totalTris.toLocaleString()}`;
+      document.getElementById('info-bbox').textContent = `尺寸: ${size.x.toFixed(1)} × ${size.y.toFixed(1)} × ${size.z.toFixed(1)} mm`;
+    }
+
+    function loadDemoAssembly() {
+      const parts = [];
+      const addPart = (name, geom, rgb, pos = [0,0,0], rot = [0,0,0]) => {
+        const g = geom.clone();
+        const m = new THREE.Matrix4();
+        m.compose(
+          new THREE.Vector3(...pos),
+          new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)),
+          new THREE.Vector3(1,1,1)
+        );
+        g.applyMatrix4(m);
+        parts.push({ name, geometry: g, color: rgb });
+      };
+
+      addPart('底座法兰盘', new THREE.CylinderGeometry(52, 52, 12, 48), [0.48, 0.65, 0.76], [0, 6, 0]);
+      addPart('轴承座筒体', new THREE.CylinderGeometry(28, 32, 42, 40), [0.58, 0.72, 0.65], [0, 33, 0]);
+      addPart('顶部端盖', new THREE.CylinderGeometry(32, 32, 8, 40), [0.83, 0.64, 0.45], [0, 58, 0]);
+      addPart('深沟球轴承_外圈', new THREE.TorusGeometry(20, 4.5, 16, 40), [0.75, 0.78, 0.82], [0, 42, 0], [Math.PI/2, 0, 0]);
+      addPart('传动主轴', new THREE.CylinderGeometry(11, 11, 88, 32), [0.71, 0.62, 0.77], [0, 46, 0]);
+      addPart('平键_GB1096', new THREE.BoxGeometry(5, 22, 6), [0.85, 0.55, 0.55], [0, 74, 10]);
+      for (let i = 0; i < 4; i++) {
+        const ang = (i * Math.PI) / 2;
+        addPart(`加强筋_${i+1}`, new THREE.BoxGeometry(16, 26, 6), [0.54, 0.69, 0.68], [Math.cos(ang)*36, 25, Math.sin(ang)*36], [0, -ang, 0]);
+      }
+      for (let i = 0; i < 4; i++) {
+        const ang = (i * Math.PI) / 2 + Math.PI / 4;
+        addPart(`六角螺栓_M8_${i+1}`, new THREE.CylinderGeometry(5.5, 5.5, 18, 6), [0.85, 0.76, 0.51], [Math.cos(ang)*41, 15, Math.sin(ang)*41]);
+      }
+
+      finalizeLoadedModel('机械法兰轴承座装配体 (内置示例)', parts);
+    }
+
+    async function ensureOcct() {
+      if (state.occt) return state.occt;
+      if (window.__OCCT_LOAD_ERR || typeof window.occtimportjs !== 'function') {
+        document.getElementById('error-detail').textContent = '未找到 occt-import-js 核心';
+        document.getElementById('error-overlay').classList.add('show');
+        throw new Error('occt-import-js missing');
+      }
+      if (window.__INLINE_WASM_B64__) {
+        const binStr = atob(window.__INLINE_WASM_B64__);
+        const bytes = new Uint8Array(binStr.length);
+        for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+        state.occt = await window.occtimportjs({ wasmBinary: bytes });
+      } else {
+        state.occt = await window.occtimportjs({ locateFile: (name) => './libs/' + name });
+      }
+      return state.occt;
+    }
+
+    async function loadStepFile(file) {
+      const overlay = document.getElementById('loading-overlay');
+      const loadText = document.getElementById('loading-text');
+      loadText.textContent = `正在解析 ${file.name} ...`;
+      overlay.classList.add('show');
+
+      try {
+        const occt = await ensureOcct();
+        const buf = new Uint8Array(await file.arrayBuffer());
+        const ext = file.name.split('.').pop().toLowerCase();
+        let res;
+        if (ext === 'iges' || ext === 'igs') res = occt.ReadIgesFile(buf, null);
+        else if (ext === 'brep') res = occt.ReadBrepFile(buf, null);
+        else res = occt.ReadStepFile(buf, null);
+
+        if (!res || !res.success || !res.meshes || res.meshes.length === 0) {
+          throw new Error('文件解析失败或不包含有效实体网格');
+        }
+
+        const rawParts = res.meshes.map((m, idx) => {
+          const geom = new THREE.BufferGeometry();
+          geom.setAttribute('position', new THREE.Float32BufferAttribute(m.attributes.position.array, 3));
+          if (m.attributes.normal) geom.setAttribute('normal', new THREE.Float32BufferAttribute(m.attributes.normal.array, 3));
+          if (m.index) geom.setIndex(new THREE.Uint32BufferAttribute(m.index.array, 1));
+          return {
+            name: (m.name && m.name.trim()) ? m.name.trim() : `实体_${idx + 1}`,
+            geometry: geom,
+            color: m.color || null
+          };
+        });
+
+        finalizeLoadedModel(file.name, rawParts);
+      } catch (err) {
+        alert('解析失败：' + err.message);
+        console.error(err);
+      } finally {
+        overlay.classList.remove('show');
+      }
+    }
+
+    function renderPartTree() {
+      const list = document.getElementById('tree-list');
+      document.getElementById('part-count').textContent = state.parts.length;
+      list.innerHTML = '';
+
+      state.parts.forEach(part => {
+        const item = document.createElement('div');
+        item.className = 'tree-item' + (state.selectedPartId === part.id ? ' selected' : '') + (!part.visible ? ' hidden-part' : '');
+        item.dataset.id = part.id;
+
+        const colorInp = document.createElement('input');
+        colorInp.type = 'color';
+        colorInp.className = 'tree-color';
+        colorInp.value = '#' + getPartColor(part).getHexString();
+        colorInp.title = '自定义零件颜色';
+        colorInp.addEventListener('click', e => e.stopPropagation());
+        colorInp.addEventListener('input', e => {
+          part.customColor = e.target.value;
+          updatePartAppearance(part);
+        });
+
+        const nameSpan = document.createElement('span');
+        nameSpan.className = 'tree-name';
+        nameSpan.textContent = part.name;
+        nameSpan.title = part.name;
+
+        const eyeBtn = document.createElement('button');
+        eyeBtn.className = 'tree-eye';
+        eyeBtn.textContent = part.visible ? '👁️' : '🙈';
+        eyeBtn.title = '显示 / 隐藏';
+        eyeBtn.addEventListener('click', e => {
+          e.stopPropagation();
+          part.visible = !part.visible;
+          eyeBtn.textContent = part.visible ? '👁️' : '🙈';
+          item.classList.toggle('hidden-part', !part.visible);
+          updatePartAppearance(part);
+        });
+
+        item.addEventListener('click', () => {
+          state.selectedPartId = (state.selectedPartId === part.id) ? null : part.id;
+          refreshAllMaterials();
+          list.querySelectorAll('.tree-item').forEach(el => {
+            el.classList.toggle('selected', Number(el.dataset.id) === state.selectedPartId);
+          });
+        });
+
+        item.append(colorInp, nameSpan, eyeBtn);
+        list.appendChild(item);
+      });
+    }
+
+    function applyExplode() {
+      const dist = state.modelRadius * 1.15 * (state.explodeFactor / 100);
+      for (const part of state.parts) {
+        const dir = state.explodeMode === 'axial' ? part.explodeDirAxial : part.explodeDirRadial;
+        part.group.position.copy(dir).multiplyScalar(dist);
+        part.group.updateMatrixWorld(true);
+      }
+      updateAllMeasurements();
+    }
+
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let pointerDownPos = { x: 0, y: 0 };
+
+    function getWorldPoint(ref) {
+      return ref.local.clone().applyMatrix4(ref.part.mesh.matrixWorld);
+    }
+
+    function projectToScreen(vec3) {
+      const v = vec3.clone().project(camera);
+      return {
+        x: (v.x * 0.5 + 0.5) * window.innerWidth,
+        y: (-v.y * 0.5 + 0.5) * window.innerHeight,
+        visible: v.z < 1
+      };
+    }
+
+    function pickPoint(clientX, clientY) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+
+      const meshes = state.parts.filter(p => p.visible).map(p => p.mesh);
+      const hits = raycaster.intersectObjects(meshes, false);
+      if (!hits.length) return null;
+
+      const hit = hits[0];
+      const part = hit.object.userData.part;
+      let worldPt = hit.point.clone();
+      let snapped = false;
+
+      if (hit.face) {
+        const posAttr = hit.object.geometry.attributes.position;
+        const indices = [hit.face.a, hit.face.b, hit.face.c];
+        const hitScreen = projectToScreen(worldPt);
+        let bestDist = Infinity;
+
+        for (const vi of indices) {
+          const vLocal = new THREE.Vector3().fromBufferAttribute(posAttr, vi);
+          const vWorld = vLocal.clone().applyMatrix4(hit.object.matrixWorld);
+          const vs = projectToScreen(vWorld);
+          const dPx = Math.hypot(vs.x - hitScreen.x, vs.y - hitScreen.y);
+          if (dPx < 14 && dPx < bestDist) {
+            bestDist = dPx;
+            worldPt = vWorld;
+            snapped = true;
+          }
+        }
+      }
+
+      const inv = new THREE.Matrix4().copy(hit.object.matrixWorld).invert();
+      const localPt = worldPt.clone().applyMatrix4(inv);
+      return { part, local: localPt, world: worldPt, snapped };
+    }
+
+    function createMeasureDot(colorHex) {
+      const m = new THREE.Mesh(
+        new THREE.SphereGeometry(Math.max(state.modelRadius * 0.014, 0.5), 14, 14),
+        new THREE.MeshBasicMaterial({ color: colorHex, depthTest: false })
+      );
+      m.renderOrder = 999;
+      measureGroup.add(m);
+      return m;
+    }
+
+    function addMeasurement(pA, pB) {
+      const id = Date.now() + Math.random();
+      const lineGeom = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+      const lineMat = new THREE.LineBasicMaterial({ color: 0x3b82f6, depthTest: false });
+      const line = new THREE.Line(lineGeom, lineMat);
+      line.renderOrder = 998;
+      measureGroup.add(line);
+
+      const dotA = createMeasureDot(0x10b981);
+      const dotB = createMeasureDot(0xef4444);
+
+      const labelEl = document.createElement('div');
+      labelEl.className = 'm-label';
+      labelsLayer.appendChild(labelEl);
+
+      state.measurements.push({ id, pA, pB, line, dotA, dotB, labelEl });
+      updateAllMeasurements();
+      renderMeasureList();
+    }
+
+    function updateAllMeasurements() {
+      for (const m of state.measurements) {
+        const wA = getWorldPoint(m.pA);
+        const wB = getWorldPoint(m.pB);
+        m.dotA.position.copy(wA);
+        m.dotB.position.copy(wB);
+        m.line.geometry.setFromPoints([wA, wB]);
+
+        m.dist = wA.distanceTo(wB);
+        m.dx = Math.abs(wB.x - wA.x);
+        m.dy = Math.abs(wB.y - wA.y);
+        m.dz = Math.abs(wB.z - wA.z);
+
+        const mid = wA.clone().add(wB).multiplyScalar(0.5);
+        const scr = projectToScreen(mid);
+        if (scr.visible && m.pA.part.visible && m.pB.part.visible) {
+          m.labelEl.style.display = 'block';
+          m.labelEl.style.left = scr.x + 'px';
+          m.labelEl.style.top = (scr.y - 6) + 'px';
+          m.labelEl.textContent = `${m.dist.toFixed(2)} mm`;
+        } else {
+          m.labelEl.style.display = 'none';
+        }
+      }
+      renderMeasureList();
+    }
+
+    function renderMeasureList() {
+      const list = document.getElementById('measure-list');
+      list.innerHTML = '';
+      state.measurements.forEach((m, idx) => {
+        const div = document.createElement('div');
+        div.className = 'measure-item';
+        div.innerHTML = `
+          <div class="measure-top">
+            <span class="measure-dist">#${idx + 1} &nbsp; ${m.dist.toFixed(2)} mm</span>
+            <button class="measure-del" title="删除">✕</button>
+          </div>
+          <div class="measure-deltas">
+            <span>ΔX ${m.dx.toFixed(2)}</span>
+            <span>ΔY ${m.dy.toFixed(2)}</span>
+            <span>ΔZ ${m.dz.toFixed(2)}</span>
+          </div>
+        `;
+        div.querySelector('.measure-del').addEventListener('click', () => {
+          measureGroup.remove(m.line, m.dotA, m.dotB);
+          m.line.geometry.dispose(); m.line.material.dispose();
+          m.labelEl.remove();
+          state.measurements = state.measurements.filter(x => x.id !== m.id);
+          renderMeasureList();
+        });
+        list.appendChild(div);
+      });
+    }
+
+    function clearMeasurements() {
+      for (const m of state.measurements) {
+        measureGroup.remove(m.line, m.dotA, m.dotB);
+        m.line.geometry.dispose(); m.line.material.dispose();
+        m.labelEl.remove();
+      }
+      state.measurements = [];
+      cancelPendingMeasure();
+      renderMeasureList();
+    }
+
+    function cancelPendingMeasure() {
+      state.pendingPoint = null;
+      previewLine.visible = false;
+      previewLabel.style.display = 'none';
+      document.getElementById('measure-hint').textContent = '点击模型选择起点 A（靠近边角自动吸附顶点，ESC 取消当前点）';
+    }
+
+    function setMeasuring(enabled) {
+      state.measuring = enabled;
+      wrap.classList.toggle('measuring', enabled);
+      document.getElementById('btn-measure').classList.toggle('active-gold', enabled);
+      document.getElementById('measure-panel').classList.toggle('show', enabled || state.measurements.length > 0);
+      if (!enabled) {
+        hoverSphere.visible = false;
+        snapBadge.style.display = 'none';
+        cancelPendingMeasure();
+      }
+    }
+
+    renderer.domElement.addEventListener('pointerdown', e => { pointerDownPos = { x: e.clientX, y: e.clientY }; });
+
+    renderer.domElement.addEventListener('pointermove', e => {
+      if (!state.measuring) return;
+      const hit = pickPoint(e.clientX, e.clientY);
+      if (hit) {
+        hoverSphere.visible = true;
+        hoverSphere.position.copy(hit.world);
+        hoverSphere.scale.setScalar(Math.max(state.modelRadius * 0.016, 0.6));
+        hoverSphere.material.color.setHex(hit.snapped ? 0xf59e0b : 0x3b82f6);
+
+        if (hit.snapped) {
+          snapBadge.style.display = 'block';
+          snapBadge.style.left = (e.clientX + 12) + 'px';
+          snapBadge.style.top = (e.clientY - 22) + 'px';
+        } else {
+          snapBadge.style.display = 'none';
+        }
+
+        if (state.pendingPoint) {
+          const wA = getWorldPoint(state.pendingPoint);
+          previewLine.visible = true;
+          previewLine.geometry.setFromPoints([wA, hit.world]);
+          previewLine.computeLineDistances();
+
+          const dist = wA.distanceTo(hit.world);
+          const mid = wA.clone().add(hit.world).multiplyScalar(0.5);
+          const scr = projectToScreen(mid);
+          previewLabel.style.display = scr.visible ? 'block' : 'none';
+          previewLabel.style.left = scr.x + 'px';
+          previewLabel.style.top = (scr.y - 6) + 'px';
+          previewLabel.textContent = `${dist.toFixed(2)} mm`;
+        }
+      } else {
+        hoverSphere.visible = false;
+        snapBadge.style.display = 'none';
+      }
+    });
+
+    renderer.domElement.addEventListener('pointerup', e => {
+      if (!state.measuring || e.button !== 0) return;
+      if (Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y) > 5) return;
+      const hit = pickPoint(e.clientX, e.clientY);
+      if (!hit) return;
+
+      if (!state.pendingPoint) {
+        state.pendingPoint = { part: hit.part, local: hit.local };
+        document.getElementById('measure-hint').textContent = '已选起点 A，请点击选择终点 B（按 ESC 取消）';
+      } else {
+        addMeasurement(state.pendingPoint, { part: hit.part, local: hit.local });
+        cancelPendingMeasure();
+      }
+    });
+
+    function fitCamera(view = 'iso') {
+      const r = state.modelRadius;
+      const c = state.modelCenter;
+      const dist = r * 2.7;
+      const dirs = {
+        iso: new THREE.Vector3(1, 0.85, 1).normalize(),
+        front: new THREE.Vector3(0, 0, 1),
+        top: new THREE.Vector3(0, 1, 0.001).normalize(),
+        right: new THREE.Vector3(1, 0, 0)
+      };
+      camera.position.copy(c).addScaledVector(dirs[view] || dirs.iso, dist);
+      camera.near = Math.max(r * 0.002, 0.05);
+      camera.far = Math.max(r * 100, 10000);
+      camera.updateProjectionMatrix();
+      controls.target.copy(c);
+      controls.update();
+    }
+
+    document.getElementById('btn-upload').onclick = () => document.getElementById('file-input').click();
+    document.getElementById('file-input').onchange = e => {
+      if (e.target.files[0]) loadStepFile(e.target.files[0]);
+      e.target.value = '';
+    };
+    document.getElementById('btn-demo').onclick = loadDemoAssembly;
+
+    document.getElementById('sel-render-mode').onchange = e => { state.renderMode = e.target.value; refreshAllMaterials(); savePrefs(); };
+    document.getElementById('sel-color-mode').onchange = e => {
+      state.colorMode = e.target.value;
+      refreshAllMaterials();
+      renderPartTree();
+      savePrefs();
+    };
+    document.getElementById('btn-recolor').onclick = () => {
+      const off = Math.random() * 360;
+      state.parts.forEach((p, i) => { p.customColor = null; p.randomColor = goldenAngleColor(i, off); });
+      state.colorMode = 'random';
+      document.getElementById('sel-color-mode').value = 'random';
+      refreshAllMaterials();
+      renderPartTree();
+      savePrefs();
+    };
+
+    document.getElementById('rng-angle').oninput = e => {
+      state.edgeAngle = Number(e.target.value);
+      document.getElementById('lbl-angle').textContent = state.edgeAngle + '°';
+      rebuildAllEdges();
+      savePrefs();
+    };
+    document.getElementById('rng-edge-op').oninput = e => {
+      state.edgeOpacity = Number(e.target.value) / 100;
+      document.getElementById('lbl-edge-op').textContent = e.target.value + '%';
+      refreshAllMaterials();
+      savePrefs();
+    };
+    document.getElementById('inp-edge-color').oninput = e => {
+      state.edgeColor = e.target.value;
+      refreshAllMaterials();
+      savePrefs();
+    };
+
+    document.getElementById('btn-explode').onclick = () => {
+      const bar = document.getElementById('explode-bar');
+      const show = !bar.classList.contains('show');
+      bar.classList.toggle('show', show);
+      document.getElementById('btn-explode').classList.toggle('active', show);
+    };
+    document.getElementById('sel-explode-mode').onchange = e => { state.explodeMode = e.target.value; applyExplode(); };
+    document.getElementById('rng-explode').oninput = e => {
+      state.explodeFactor = Number(e.target.value);
+      document.getElementById('lbl-explode').textContent = state.explodeFactor + '%';
+      applyExplode();
+    };
+    document.getElementById('btn-explode-60').onclick = () => {
+      state.explodeFactor = 60;
+      document.getElementById('rng-explode').value = 60;
+      document.getElementById('lbl-explode').textContent = '60%';
+      applyExplode();
+    };
+    document.getElementById('btn-explode-reset').onclick = () => {
+      state.explodeFactor = 0;
+      document.getElementById('rng-explode').value = 0;
+      document.getElementById('lbl-explode').textContent = '0%';
+      applyExplode();
+    };
+
+    document.getElementById('btn-measure').onclick = () => setMeasuring(!state.measuring);
+    document.getElementById('btn-clear-measure').onclick = clearMeasurements;
+
+    document.querySelectorAll('[data-view]').forEach(btn => { btn.onclick = () => fitCamera(btn.dataset.view); });
+    document.getElementById('btn-fit').onclick = () => fitCamera('iso');
+    document.getElementById('sel-bg').onchange = e => applyBackground(e.target.value);
+    document.getElementById('btn-grid').onclick = e => {
+      state.showGrid = !state.showGrid;
+      gridHelper.visible = state.showGrid;
+      e.target.classList.toggle('active', state.showGrid);
+      savePrefs();
+    };
+    document.getElementById('btn-axes').onclick = e => {
+      state.showAxes = !state.showAxes;
+      axesHelper.visible = state.showAxes;
+      e.target.classList.toggle('active', state.showAxes);
+      savePrefs();
+    };
+
+    window.addEventListener('keydown', e => {
+      if (e.key === 'm' || e.key === 'M') setMeasuring(!state.measuring);
+      if (e.key === 'Escape') {
+        if (state.pendingPoint) cancelPendingMeasure();
+        else if (state.measuring) setMeasuring(false);
+      }
+    });
+
+    const dropOverlay = document.getElementById('drop-overlay');
+    window.addEventListener('dragover', e => { e.preventDefault(); dropOverlay.classList.add('show'); });
+    window.addEventListener('dragleave', e => { if (e.relatedTarget === null) dropOverlay.classList.remove('show'); });
+    window.addEventListener('drop', e => {
+      e.preventDefault();
+      dropOverlay.classList.remove('show');
+      const file = e.dataTransfer.files[0];
+      if (file) loadStepFile(file);
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+      if (state.measurements.length > 0) {
+        for (const m of state.measurements) {
+          const wA = getWorldPoint(m.pA);
+          const wB = getWorldPoint(m.pB);
+          const mid = wA.add(wB).multiplyScalar(0.5);
+          const scr = projectToScreen(mid);
+          if (scr.visible && m.pA.part.visible && m.pB.part.visible) {
+            m.labelEl.style.display = 'block';
+            m.labelEl.style.left = scr.x + 'px';
+            m.labelEl.style.top = (scr.y - 6) + 'px';
+          } else {
+            m.labelEl.style.display = 'none';
+          }
+        }
+      }
+    }
+
+    loadDemoAssembly();
+    animate();
+  </script>
+</body>
+</html>
