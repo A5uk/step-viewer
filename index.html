@@ -2,7 +2,9 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>STEP 3D 模型查看器 Pro</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#141820" />
@@ -21,7 +23,7 @@
     }
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
     html, body { width: 100%; height: 100%; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; background: #141820; color: var(--text); }
-    #canvas-wrap { position: fixed; inset: 0; width: 100%; height: 100%; }
+    #canvas-wrap { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
     #canvas-wrap.measuring, #canvas-wrap.annotating { cursor: crosshair; }
 
     /* Top Toolbar */
@@ -339,6 +341,111 @@
     }
     .err-card h3 { color: #fca5a5; margin-bottom: 10px; font-size: 16px; }
     .err-card code { background: rgba(0,0,0,0.4); padding: 2px 6px; border-radius: 4px; color: #93c5fd; }
+
+    /* Mobile Drawer & Responsive Controls (hidden on desktop) */
+    .mobile-drawer-btn { display: none; }
+    .side-panel-mobile-bar { display: none; }
+    .drawer-backdrop {
+      position: fixed; inset: 0; z-index: 44; display: none;
+      background: rgba(6, 10, 18, 0.55); backdrop-filter: blur(3px);
+    }
+    .drawer-backdrop.show { display: block; }
+
+    /* Mobile & Small Tablet Adaptive Layout */
+    @media (max-width: 820px) {
+      .toolbar {
+        top: calc(8px + env(safe-area-inset-top));
+        left: 8px; right: 8px; transform: none; max-width: none;
+        padding: 5px 8px; gap: 4px; border-radius: 10px;
+        -webkit-overflow-scrolling: touch; scrollbar-width: none;
+      }
+      .toolbar::-webkit-scrollbar { display: none; }
+      .toolbar .btn { padding: 6px 8px; font-size: 11.5px; }
+      .toolbar select.tb-select { padding: 5px 6px; font-size: 11.5px; }
+      .tb-sep { height: 18px; margin: 0 1px; }
+
+      .viewcube-wrap {
+        top: calc(56px + env(safe-area-inset-top));
+        right: 8px;
+        transform: scale(0.74);
+        transform-origin: top right;
+      }
+
+      .mobile-drawer-btn {
+        display: inline-flex; align-items: center; gap: 4px;
+        position: fixed;
+        top: calc(134px + env(safe-area-inset-top));
+        right: 8px;
+        z-index: 26;
+        padding: 6px 10px; border-radius: 999px;
+        background: var(--bg-panel); color: var(--text);
+        border: 1px solid rgba(147, 197, 253, 0.45);
+        backdrop-filter: blur(10px);
+        box-shadow: 0 6px 18px rgba(0,0,0,0.4);
+        font-size: 11.5px; font-weight: 600; cursor: pointer;
+      }
+      .mobile-drawer-btn:active { transform: scale(0.95); }
+
+      .info-panel {
+        top: calc(56px + env(safe-area-inset-top));
+        left: 8px; bottom: auto;
+        max-width: calc(100vw - 96px);
+        padding: 6px 9px; border-radius: 9px;
+        font-size: 10.5px; line-height: 1.4;
+      }
+      .info-meta { font-size: 10px; }
+      .info-tip { display: none; }
+
+      /* Side Panel becomes a slide-over drawer, collapsed by default */
+      .side-panel {
+        top: 0; right: 0; bottom: 0;
+        width: min(82vw, 310px);
+        padding: calc(10px + env(safe-area-inset-top)) 10px calc(12px + env(safe-area-inset-bottom)) 10px;
+        background: rgba(15, 19, 27, 0.96);
+        border-left: 1px solid var(--border);
+        backdrop-filter: blur(16px);
+        box-shadow: -10px 0 32px rgba(0,0,0,0.55);
+        z-index: 48; pointer-events: auto;
+        transform: translateX(106%);
+        transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .side-panel.mobile-open { transform: translateX(0); }
+      .side-panel-mobile-bar {
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 2px 2px 8px; border-bottom: 1px solid var(--border);
+        font-size: 13px; font-weight: 700; color: #93c5fd; flex-shrink: 0;
+      }
+
+      /* Left Dock (Measure / Section / Pin) anchors cleanly at bottom */
+      .left-dock {
+        top: auto; left: 8px; right: 8px;
+        bottom: calc(10px + env(safe-area-inset-bottom));
+        width: auto; max-height: 40vh;
+        z-index: 32; padding-right: 0;
+      }
+      .dock-panel .item-list { max-height: 115px; }
+
+      /* Explode Bar */
+      .explode-bar {
+        left: 8px; right: 8px; transform: none;
+        bottom: calc(10px + env(safe-area-inset-bottom));
+        padding: 7px 10px; gap: 6px; border-radius: 14px;
+        justify-content: space-between;
+      }
+      .explode-bar input[type="range"] { width: auto; flex: 1; min-width: 60px; }
+
+      /* Quick Bar & Modal */
+      .quick-bar { max-width: calc(100vw - 16px); min-width: 190px; }
+      .qb-btns { flex-wrap: wrap; }
+      .modal-card { width: min(92vw, 340px); }
+      .toast { top: calc(58px + env(safe-area-inset-top)); max-width: 86vw; text-align: center; }
+    }
+
+    /* Compact Landscape Phone */
+    @media (max-width: 920px) and (max-height: 500px) {
+      .info-panel { display: none; }
+      .left-dock { max-height: 52vh; max-width: 310px; right: auto; }
+    }
   </style>
 
   <!-- __IMPORTMAP_BLOCK_START__ -->
@@ -356,6 +463,8 @@
   <div id="labels-layer"></div>
   <div id="hover-badge" class="hover-badge"></div>
   <div id="toast" class="toast"></div>
+  <div id="drawer-backdrop" class="drawer-backdrop"></div>
+  <button id="btn-mobile-drawer" class="mobile-drawer-btn" title="展开零件树与描线设置">🧩 面板</button>
 
   <!-- 选中零件时的悬浮快捷操作条（类似 CAD 点击面弹出的菜单） -->
   <div id="quick-bar" class="quick-bar">
@@ -496,7 +605,11 @@
   </div>
 
   <!-- 右侧：描线设置 & 零件树 -->
-  <div class="side-panel">
+  <div class="side-panel" id="side-panel">
+    <div class="side-panel-mobile-bar">
+      <span>🧩 零件树与描线设置</span>
+      <button class="btn btn-sm" id="btn-close-drawer">收起 ✕</button>
+    </div>
     <div class="panel-card" id="card-edge">
       <div class="panel-header" onclick="this.parentElement.classList.toggle('collapsed')">
         <span>✏️ 描线设置</span><span>▾</span>
@@ -1929,7 +2042,8 @@
 
     renderer.domElement.addEventListener('pointerup', e => {
       if (e.button !== 0) return;
-      if (Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y) > 5) return;
+      const moveThresh = e.pointerType === 'touch' ? 12 : 5;
+      if (Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y) > moveThresh) return;
 
       if (state.measuring) {
         const ent = pickEntity(e.clientX, e.clientY, state.measureFilter);
@@ -2204,6 +2318,30 @@
         } else p.labelEl.style.display = 'none';
       }
     }
+
+    // ---------- 手机端侧边抽屉自适应逻辑 ----------
+    const sidePanelEl = document.getElementById('side-panel');
+    const drawerBackdrop = document.getElementById('drawer-backdrop');
+    const mobileDrawerBtn = document.getElementById('btn-mobile-drawer');
+    function setMobileDrawer(open) {
+      sidePanelEl.classList.toggle('mobile-open', open);
+      drawerBackdrop.classList.toggle('show', open);
+    }
+    mobileDrawerBtn.onclick = () => setMobileDrawer(!sidePanelEl.classList.contains('mobile-open'));
+    document.getElementById('btn-close-drawer').onclick = () => setMobileDrawer(false);
+    drawerBackdrop.onclick = () => setMobileDrawer(false);
+
+    // 小屏默认折叠描线设置卡，打开抽屉时直接优先展示零件树
+    if (window.innerWidth <= 820) {
+      document.getElementById('card-edge').classList.add('collapsed');
+    }
+
+    // 在小屏切换测量/剖面/批注时自动收起抽屉，避免遮挡
+    ['btn-measure', 'btn-section', 'btn-pin', 'btn-explode'].forEach(id => {
+      document.getElementById(id).addEventListener('click', () => {
+        if (window.innerWidth <= 820) setMobileDrawer(false);
+      });
+    });
 
     loadDemoAssembly();
     animate();
