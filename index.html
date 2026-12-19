@@ -1407,6 +1407,7 @@
         const partObj = {
           id: idx,
           name: rp.name || `零件_${idx + 1}`,
+          path: rp.path || rp.name || `零件_${idx + 1}`,
           group, mesh, edgeLine,
           brepFaces: rp.brepFaces || null,
           faceData: null,
@@ -1508,6 +1509,79 @@
       return state.occt;
     }
 
+    // ---------- STEP 中文编码解码 (\X2\...\X0\, \X4\...\X0\, \X\XX) ----------
+    function decodeStepString(str) {
+      if (!str || typeof str !== 'string') return '';
+      let s = str.trim();
+      if (!s) return '';
+      // \X2\...\X0\ -> UTF-16BE (最常见的 STEP 中文转义)
+      s = s.replace(/\\X2\\([0-9A-Fa-f]+)\\X0\\/g, (_, hex) => {
+        let out = '';
+        for (let i = 0; i + 3 < hex.length; i += 4) {
+          out += String.fromCharCode(parseInt(hex.slice(i, i + 4), 16));
+        }
+        return out;
+      });
+      // \X4\...\X0\ -> UTF-32BE
+      s = s.replace(/\\X4\\([0-9A-Fa-f]+)\\X0\\/g, (_, hex) => {
+        let out = '';
+        for (let i = 0; i + 7 < hex.length; i += 8) {
+          const cp = parseInt(hex.slice(i, i + 8), 16);
+          try { out += String.fromCodePoint(cp); } catch {}
+        }
+        return out;
+      });
+      // \X\XX -> 单字节十六进制
+      s = s.replace(/\\X\\([0-9A-Fa-f]{2})/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
+      // \S\c -> ISO-8859-1 偏移字符
+      s = s.replace(/\\S\\(.)/g, (_, ch) => String.fromCharCode(ch.charCodeAt(0) + 128));
+      return s.replace(/''/g, "'").trim();
+    }
+
+    function isGenericCadName(name) {
+      if (!name) return true;
+      const lower = name.toLowerCase();
+      return (
+        lower === 'none' ||
+        lower === 'solid' ||
+        lower === 'shape' ||
+        lower === 'body' ||
+        lower === 'compound' ||
+        lower.startsWith('open cascade') ||
+        /^solid[_\-\s]?\d*$/i.test(name) ||
+        /^body[_\-\s]?\d*$/i.test(name)
+      );
+    }
+
+    function buildMeshNameMapFromRoot(rootNode) {
+      const map = new Map(); // meshIdx -> { name, path }
+      if (!rootNode) return map;
+
+      function walk(node, ancestorNames) {
+        const rawName = decodeStepString(node.name || '');
+        const validName = rawName && !isGenericCadName(rawName) ? rawName : '';
+        const nextAncestors = validName ? [...ancestorNames, validName] : ancestorNames;
+
+        if (Array.isArray(node.meshes)) {
+          for (const meshIdx of node.meshes) {
+            if (!map.has(meshIdx)) {
+              const bestName = nextAncestors.length > 0 ? nextAncestors[nextAncestors.length - 1] : '';
+              map.set(meshIdx, {
+                name: bestName,
+                path: nextAncestors.join(' / ')
+              });
+            }
+          }
+        }
+        if (Array.isArray(node.children)) {
+          for (const child of node.children) walk(child, nextAncestors);
+        }
+      }
+
+      walk(rootNode, []);
+      return map;
+    }
+
     async function loadStepFile(file) {
       const overlay = document.getElementById('loading-overlay');
       document.getElementById('loading-text').textContent = `正在解析 ${file.name} ...`;
@@ -1523,13 +1597,39 @@
         if (!res || !res.success || !res.meshes || res.meshes.length === 0) {
           throw new Error('文件解析失败或不包含有效实体网格');
         }
+
+        const rootNameMap = buildMeshNameMapFromRoot(res.root);
+        const nameCounter = new Map();
+
         const rawParts = res.meshes.map((m, idx) => {
           const geom = new THREE.BufferGeometry();
           geom.setAttribute('position', new THREE.Float32BufferAttribute(m.attributes.position.array, 3));
           if (m.attributes.normal) geom.setAttribute('normal', new THREE.Float32BufferAttribute(m.attributes.normal.array, 3));
           if (m.index) geom.setIndex(new THREE.Uint32BufferAttribute(m.index.array, 1));
+
+          const meshName = decodeStepString(m.name || '');
+          const nodeInfo = rootNameMap.get(idx);
+          const nodeName = nodeInfo ? nodeInfo.name : '';
+
+          let finalName = '';
+          if (nodeName && (!meshName || isGenericCadName(meshName) || meshName === nodeName)) {
+            finalName = nodeName;
+          } else if (nodeName && meshName) {
+            finalName = `${nodeName} (${meshName})`;
+          } else if (meshName && !isGenericCadName(meshName)) {
+            finalName = meshName;
+          } else {
+            finalName = `实体_${idx + 1}`;
+          }
+
+          // 同名多实例自动追加序号，便于零件树区分
+          const cnt = (nameCounter.get(finalName) || 0) + 1;
+          nameCounter.set(finalName, cnt);
+          const displayName = cnt > 1 ? `${finalName} #${cnt}` : finalName;
+
           return {
-            name: (m.name && m.name.trim()) ? m.name.trim() : `实体_${idx + 1}`,
+            name: displayName,
+            path: (nodeInfo && nodeInfo.path) ? nodeInfo.path : displayName,
             geometry: geom,
             color: m.color || null,
             brepFaces: m.brep_faces || null
@@ -1578,7 +1678,7 @@
         colorInp.addEventListener('input', e => { part.customColor = e.target.value; updatePartAppearance(part); });
 
         const nameSpan = document.createElement('span');
-        nameSpan.className = 'tree-name'; nameSpan.textContent = part.name; nameSpan.title = part.name;
+        nameSpan.className = 'tree-name'; nameSpan.textContent = part.name; nameSpan.title = part.path || part.name;
 
         const eyeBtn = document.createElement('button');
         eyeBtn.className = 'tree-eye'; eyeBtn.textContent = part.visible ? '👁️' : '🙈';
