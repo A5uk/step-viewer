@@ -137,7 +137,7 @@
     }
     .pin-note-input:focus { border-color: var(--purple); }
 
-    /* SW-Style Smart Measure Panel */
+    /* CAD-Style Smart Measure Panel */
     .sw-filter-row {
       display: flex; gap: 4px; padding: 7px 10px;
       border-bottom: 1px solid var(--border); background: rgba(255,255,255,0.02);
@@ -341,7 +341,7 @@
     <div class="tb-sep"></div>
 
     <select class="tb-select" id="sel-render-mode" title="显示模式">
-      <option value="shaded-edges" selected>带边线上色 (SW)</option>
+      <option value="shaded-edges" selected>带边线上色 (CAD)</option>
       <option value="shaded">着色</option>
       <option value="hlr">工程描线 (HLR)</option>
       <option value="wireframe">线框</option>
@@ -359,7 +359,7 @@
 
     <button class="btn" id="btn-explode" title="爆炸视图">💥 爆炸</button>
     <button class="btn" id="btn-section" title="剖面视图 (X/Y/Z 实时剖切)">🔪 剖面</button>
-    <button class="btn" id="btn-measure" title="SolidWorks 风格智能测量 (快捷键 M)">📏 智能测量</button>
+    <button class="btn" id="btn-measure" title="CAD 智能测量 (快捷键 M)">📏 智能测量</button>
     <button class="btn" id="btn-pin" title="3D 批注图钉 (快捷键 P)">📌 批注</button>
 
     <div class="tb-sep"></div>
@@ -371,7 +371,7 @@
 
     <select class="tb-select" id="sel-bg" title="背景风格">
       <option value="dark">工业深色</option>
-      <option value="sw">SW 浅蓝</option>
+      <option value="sw">CAD 浅蓝</option>
       <option value="light">纯白</option>
     </select>
     <button class="btn btn-sm active" id="btn-grid">网格</button>
@@ -393,7 +393,7 @@
     </div>
   </div>
 
-  <!-- 左侧停靠区：剖面 / SW 智能测量 / 批注 -->
+  <!-- 左侧停靠区：剖面 / CAD 智能测量 / 批注 -->
   <div class="left-dock">
     <!-- 剖面视图面板 -->
     <div class="dock-panel" id="section-panel">
@@ -418,10 +418,10 @@
       </div>
     </div>
 
-    <!-- SolidWorks 风格智能测量面板 -->
+    <!-- CAD 智能测量面板 -->
     <div class="dock-panel" id="measure-panel">
       <div class="panel-header" style="cursor:default">
-        <span>📏 智能测量 (SW 模式)</span>
+        <span>📏 智能测量 (CAD 模式)</span>
         <button class="btn btn-sm" id="btn-clear-sw">清空选择</button>
       </div>
       <div class="sw-filter-row">
@@ -792,7 +792,7 @@
     }
 
     // ---------- 高亮与辅助对象组 ----------
-    const swActiveGroup = new THREE.Group(); // 当前 SW 测量的高亮面、标注线、ΔX/Y/Z 辅助线
+    const swActiveGroup = new THREE.Group(); // 当前 CAD 测量的高亮面、标注线、ΔX/Y/Z 辅助线
     scene.add(swActiveGroup);
     const swPinnedGroup = new THREE.Group(); // 已固定的测量记录
     scene.add(swPinnedGroup);
@@ -1402,7 +1402,7 @@
       updateAllPins();
     }
 
-    // ---------- 拾取与 SolidWorks 风格智能测量 ----------
+    // ---------- 拾取与 CAD 智能测量 ----------
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
     let pointerDownPos = { x: 0, y: 0 };
@@ -1989,7 +1989,7 @@
       if (state.measuring) {
         const ent = pickEntity(e.clientX, e.clientY, state.measureFilter);
         if (!ent) {
-          // SW 经典交互：点击空白处清空当前选择
+          // CAD 经典交互：点击空白处清空当前选择
           clearSwSelection();
           return;
         }
