@@ -392,6 +392,31 @@
     .chk-row { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 12px; color: var(--text); }
     .chk-row input { accent-color: var(--accent); cursor: pointer; }
 
+    /* Clipboard Import Modal (iOS 快捷指令免存盘加载) */
+    .clip-card { width: min(92vw, 360px); gap: 11px; }
+    .clip-file-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 7px 10px; border-radius: 7px;
+      background: rgba(255,255,255,0.045); border: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .clip-file-label { color: var(--text-dim); font-size: 11px; flex-shrink: 0; }
+    .clip-file-name {
+      color: #93c5fd; font-weight: 600; font-family: ui-monospace, Consolas, monospace;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .clip-status {
+      padding: 9px 11px; border-radius: 8px; font-size: 12px; line-height: 1.55;
+      color: #cbd5e1; background: rgba(15, 23, 42, 0.55); border: 1px solid var(--border);
+      word-break: break-word; user-select: text;
+    }
+    .clip-status.is-busy { border-color: rgba(59,130,246,0.45); color: #bfdbfe; }
+    .clip-status.is-error { border-color: rgba(239,68,68,0.5); background: rgba(239,68,68,0.1); color: #fca5a5; }
+    .clip-actions { display: flex; flex-direction: column; gap: 7px; margin-top: 2px; }
+    .clip-btn-main { width: 100%; height: 42px; font-size: 13.5px; font-weight: 600; border-radius: 8px; }
+    .clip-btn-main:disabled { opacity: 0.65; cursor: wait; transform: none; }
+    .clip-btn-sub { width: 100%; height: 34px; font-size: 12px; border-radius: 8px; }
+
     /* Overlays */
     .overlay {
       position: fixed; inset: 0; z-index: 50; display: none;
@@ -684,6 +709,11 @@
       <path d="M10 3.2L17.2 16H2.8L10 3.2z"/>
       <path d="M10 8v4M10 14.2v.2"/>
     </symbol>
+    <symbol id="i-clip" viewBox="0 0 20 20">
+      <rect x="4" y="4.5" width="12" height="13" rx="1.6"/>
+      <path d="M7.5 4.5V3.4A1 1 0 0 1 8.5 2.4h3a1 1 0 0 1 1 1v1.1"/>
+      <path d="M7 9.5h6M7 12.8h4.2"/>
+    </symbol>
   </svg>
 
   <div id="canvas-wrap"></div>
@@ -925,6 +955,25 @@
       <div class="modal-actions">
         <button class="btn" id="btn-shot-cancel">取消</button>
         <button class="btn primary" id="btn-shot-export">导出 PNG</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- iOS 快捷指令剪贴板加载浮层 (?from=clip) -->
+  <div class="modal-backdrop" id="clip-modal" role="dialog" aria-modal="true" aria-labelledby="clip-modal-title">
+    <div class="modal-card clip-card">
+      <div class="modal-title">
+        <span class="ph-title" id="clip-modal-title"><svg class="i" aria-hidden="true"><use href="#i-clip"/></svg>从剪贴板加载 STEP 模型</span>
+        <button class="item-del" id="btn-clip-close" title="关闭"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="clip-file-row">
+        <span class="clip-file-label">待加载文件</span>
+        <span class="clip-file-name" id="clip-file-name">wechat_model.step</span>
+      </div>
+      <div class="clip-status" id="clip-status">点击下方按钮后，如系统弹出“允许粘贴”，请选择允许。</div>
+      <div class="clip-actions">
+        <button class="btn primary clip-btn-main" id="btn-clip-load"><svg class="i" aria-hidden="true"><use href="#i-clip"/></svg><span class="lbl">点击加载模型</span></button>
+        <button class="btn clip-btn-sub" id="btn-clip-cancel">取消，手动选择文件</button>
       </div>
     </div>
   </div>
@@ -1816,7 +1865,7 @@
       return map;
     }
 
-    async function loadStepFile(file) {
+    async function loadStepFile(file, opts = {}) {
       const overlay = document.getElementById('loading-overlay');
       document.getElementById('loading-text').textContent = `正在解析 ${file.name} ...`;
       overlay.classList.add('show');
@@ -1871,6 +1920,7 @@
         });
         finalizeLoadedModel(file.name, rawParts);
       } catch (err) {
+        if (opts.rethrow) throw err;
         alert('解析失败：' + err.message);
         console.error(err);
       } finally {
@@ -2679,6 +2729,166 @@
         if (window.innerWidth <= 820) setMobileDrawer(false);
       });
     });
+
+    // ---------- iOS 微信快捷指令免存盘剪贴板加载 (?from=clip) ----------
+    (function initClipboardImport() {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('from') !== 'clip') return;
+
+      function sanitizeStepFileName(input) {
+        const fallback = 'wechat_model.step';
+        if (!input) return fallback;
+        const cleaned = input.replace(/[\\/:*?"<>|]/g, '_').trim();
+        if (!cleaned) return fallback;
+        return /\.(step|stp)$/i.test(cleaned) ? cleaned : `${cleaned}.step`;
+      }
+
+      function cleanUrlParams() {
+        try {
+          const url = new URL(window.location.href);
+          url.searchParams.delete('from');
+          url.searchParams.delete('name');
+          history.replaceState(null, '', url.toString());
+        } catch {}
+      }
+
+      function decodeBase64ToBytes(rawText) {
+        let cleaned = rawText.trim();
+        if (cleaned.startsWith('data:')) {
+          const commaIdx = cleaned.indexOf(',');
+          if (commaIdx !== -1) cleaned = cleaned.slice(commaIdx + 1);
+        }
+        cleaned = cleaned.replace(/\s+/g, '');
+        if (!cleaned) throw new Error('剪贴板为空，请重新从微信运行快捷指令。');
+
+        const binaryStr = atob(cleaned);
+        const len = binaryStr.length;
+        const bytes = new Uint8Array(len);
+        for (let i = 0; i < len; i++) {
+          bytes[i] = binaryStr.charCodeAt(i);
+        }
+        return bytes;
+      }
+
+      function looksLikeStepFile(bytes) {
+        const head = new TextDecoder('utf-8', { fatal: false }).decode(bytes.subarray(0, 512));
+        return head.includes('ISO-10303-21');
+      }
+
+      function nextFrame() {
+        return new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
+      }
+
+      const fileName = sanitizeStepFileName(params.get('name'));
+      const modal = document.getElementById('clip-modal');
+      const nameEl = document.getElementById('clip-file-name');
+      const statusEl = document.getElementById('clip-status');
+      const btnLoad = document.getElementById('btn-clip-load');
+      const btnCancel = document.getElementById('btn-clip-cancel');
+      const btnClose = document.getElementById('btn-clip-close');
+      let busy = false;
+
+      nameEl.textContent = fileName;
+      nameEl.title = fileName;
+      modal.classList.add('show');
+
+      function setStatus(msg, mode = 'idle') {
+        statusEl.textContent = msg;
+        statusEl.classList.toggle('is-busy', mode === 'busy');
+        statusEl.classList.toggle('is-error', mode === 'error');
+      }
+
+      function setLoadBtn(label, disabled) {
+        btnLoad.innerHTML = `${svgIcon('i-clip')}<span class="lbl">${label}</span>`;
+        btnLoad.disabled = disabled;
+      }
+
+      function setRetry(isRetry) {
+        setLoadBtn(isRetry ? '重试' : '点击加载模型', false);
+        btnCancel.textContent = isRetry ? '关闭并手动选择' : '取消，手动选择文件';
+      }
+
+      function closeOverlay() {
+        modal.classList.remove('show');
+      }
+
+      function dismissAndClean() {
+        if (busy) return;
+        cleanUrlParams();
+        closeOverlay();
+      }
+
+      btnClose.addEventListener('click', dismissAndClean);
+      btnCancel.addEventListener('click', dismissAndClean);
+
+      btnLoad.addEventListener('click', async () => {
+        if (busy) return;
+
+        if (!navigator.clipboard || typeof navigator.clipboard.readText !== 'function') {
+          setStatus('当前环境不支持剪贴板直读，请使用 HTTPS 地址访问，或点击关闭手动选择文件。', 'error');
+          setRetry(true);
+          return;
+        }
+
+        busy = true;
+        setStatus('正在读取剪贴板...', 'busy');
+        setLoadBtn('正在读取剪贴板...', true);
+
+        // 必须在点击回调中同步最先调用 readText()，以保留 iOS WebKit 用户手势令牌
+        let text;
+        try {
+          text = await navigator.clipboard.readText();
+        } catch (err) {
+          busy = false;
+          setStatus('未获得剪贴板读取权限，请在系统弹窗中点击“允许粘贴”后重试。', 'error');
+          setRetry(true);
+          return;
+        }
+
+        try {
+          if (!text || !text.trim()) {
+            setStatus('剪贴板为空，请重新从微信运行快捷指令。', 'error');
+            setRetry(true);
+            return;
+          }
+
+          const approxMB = ((text.length * 0.75) / (1024 * 1024)).toFixed(1);
+          setStatus(`正在解码模型（约 ${approxMB} MB）...`, 'busy');
+          setLoadBtn('正在解码...', true);
+          await nextFrame();
+
+          let bytes = decodeBase64ToBytes(text);
+          text = null; // 尽快释放大字符串引用，降低 iOS 内存峰值
+
+          if (!looksLikeStepFile(bytes)) {
+            bytes = null;
+            setStatus('剪贴板内容似乎不是有效的 STEP 文件，请重新通过快捷指令分享。', 'error');
+            setRetry(true);
+            return;
+          }
+
+          setStatus('正在解析并渲染模型...', 'busy');
+          setLoadBtn('正在解析渲染...', true);
+          await nextFrame();
+
+          const file = new File([bytes], fileName, { type: 'application/octet-stream' });
+          bytes = null;
+          await loadStepFile(file, { rethrow: true });
+
+          cleanUrlParams();
+          closeOverlay();
+          showToast(`已从剪贴板加载：${fileName}`);
+        } catch (err) {
+          const msg = err && err.name === 'InvalidCharacterError'
+            ? '剪贴板内容不是有效的 Base64 编码，请重新通过快捷指令分享 STEP 文件。'
+            : `加载失败：${err?.message || '未知错误'}`;
+          setStatus(msg, 'error');
+          setRetry(true);
+        } finally {
+          busy = false;
+        }
+      });
+    })();
 
     loadDemoAssembly();
     animate();
