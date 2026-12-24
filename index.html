@@ -447,6 +447,8 @@
 
     /* Mobile Drawer & Responsive Controls (hidden on desktop) */
     .mobile-drawer-btn { display: none; }
+    .mobile-top-bar { display: none; }
+    .mobile-bottom-bar { display: none; }
     .side-panel-mobile-bar { display: none; }
     .drawer-backdrop {
       position: fixed; inset: 0; z-index: 44; display: none;
@@ -454,19 +456,50 @@
     }
     .drawer-backdrop.show { display: block; }
 
-    /* Mobile & Small Tablet Adaptive Layout */
+    /* Mobile & Small Tablet Adaptive Layout (Thumb-Zone Refactor) */
     @media (max-width: 820px) {
-      .toolbar {
+      /* 1. 手机端顶部精简栏 */
+      .mobile-top-bar {
+        display: flex; align-items: center; justify-content: space-between; gap: 8px;
+        position: fixed;
         top: calc(8px + env(safe-area-inset-top));
-        left: 8px; right: 8px; transform: none; max-width: none;
-        padding: 4px; gap: 2px; border-radius: 10px;
-        -webkit-overflow-scrolling: touch; scrollbar-width: none;
+        left: 8px; right: 8px;
+        z-index: 31;
+        pointer-events: none;
       }
-      .toolbar::-webkit-scrollbar { display: none; }
-      .toolbar .btn { height: 32px; padding: 0 9px; font-size: 11.5px; }
+      .mobile-top-bar .mtb-btn {
+        pointer-events: auto;
+        height: 36px; padding: 0 12px; border-radius: 9px;
+        font-size: 12.5px; font-weight: 600;
+        backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+        box-shadow: 0 6px 18px rgba(0,0,0,0.35);
+      }
+      .mobile-top-bar .mtb-btn:not(.primary) {
+        background: var(--bg-panel); border: 1px solid var(--border-strong); color: var(--text);
+      }
+      .mobile-top-bar .mtb-btn.active {
+        background: var(--accent-soft); border-color: rgba(59,130,246,0.6); color: #93c5fd;
+      }
+
+      /* 2. 原 .toolbar 改为"更多设置"弹出面板 */
+      .toolbar {
+        display: none;
+        top: calc(52px + env(safe-area-inset-top));
+        left: 8px; right: 8px; transform: none; max-width: none;
+        flex-wrap: wrap; align-items: center; align-content: flex-start;
+        padding: 8px; gap: 6px; border-radius: 12px;
+        overflow-x: visible; z-index: 33;
+      }
+      .toolbar.mobile-more-open { display: flex; }
+      .toolbar #btn-upload,
+      .toolbar #btn-measure,
+      .toolbar #btn-section,
+      .toolbar #btn-explode,
+      .toolbar .tb-sep { display: none; }
+      :where(.toolbar) .btn { background: rgba(255,255,255,0.05); border-color: var(--border); }
+      .toolbar .btn { height: 32px; padding: 0 10px; font-size: 12px; }
       .toolbar .btn-icon { width: 32px; padding: 0; }
-      .toolbar select.tb-select { height: 32px; padding: 0 5px; font-size: 11.5px; }
-      .tb-sep { height: 18px; margin: 0 3px; }
+      .toolbar select.tb-select { height: 32px; padding: 0 6px; font-size: 12px; }
 
       .viewcube-wrap {
         top: calc(56px + env(safe-area-inset-top));
@@ -475,23 +508,33 @@
         transform-origin: top right;
       }
 
-      .mobile-drawer-btn {
-        display: inline-flex; align-items: center; gap: 5px;
-        position: fixed;
-        top: calc(134px + env(safe-area-inset-top));
-        right: 8px;
-        z-index: 26;
-        height: 30px; padding: 0 11px 0 9px; border-radius: 999px;
-        background: var(--bg-elev); color: var(--text);
-        border: 1px solid rgba(147, 197, 253, 0.4);
-        backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-        box-shadow: 0 6px 18px rgba(0,0,0,0.4);
-        font: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer;
-        -webkit-tap-highlight-color: transparent;
-        transition: transform 0.08s ease, background-color 0.12s ease;
+      /* 隐藏原悬浮抽屉按钮，统一由底部导航栏“零件树”触发 */
+      .mobile-drawer-btn { display: none; }
+
+      /* 3. 手机端底部 5 键固定导航栏 */
+      .mobile-bottom-bar {
+        display: flex; align-items: stretch;
+        position: fixed; left: 0; right: 0; bottom: 0;
+        height: calc(56px + env(safe-area-inset-bottom));
+        padding: 0 4px env(safe-area-inset-bottom);
+        background: rgba(18, 22, 30, 0.92);
+        border-top: 1px solid var(--border);
+        backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+        box-shadow: 0 -6px 24px rgba(0,0,0,0.35);
+        z-index: 34;
       }
-      .mobile-drawer-btn .i { width: 15px; height: 15px; color: #93c5fd; }
-      .mobile-drawer-btn:active { transform: scale(0.95); background: rgba(59,130,246,0.22); }
+      .mbb-btn {
+        flex: 1; min-width: 0;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+        background: none; border: none; border-radius: 8px; margin: 4px 2px;
+        color: var(--text-dim); font: inherit; font-size: 10.5px; font-weight: 500; line-height: 1;
+        cursor: pointer; -webkit-tap-highlight-color: transparent;
+        transition: background-color 0.12s ease, color 0.12s ease, transform 0.08s ease;
+      }
+      .mbb-btn .i { width: 19px; height: 19px; }
+      .mbb-btn:active { transform: scale(0.94); background: rgba(255,255,255,0.08); }
+      .mbb-btn.active { color: #93c5fd; background: var(--accent-soft); }
+      #btn-mbb-measure.active { color: #fcd34d; background: rgba(245,158,11,0.16); }
 
       .info-panel {
         top: calc(56px + env(safe-area-inset-top));
@@ -528,10 +571,10 @@
       .tree-eye { width: 32px; height: 30px; }
       .tree-actions .btn { height: 30px; }
 
-      /* Left Dock (Measure / Section / Pin) anchors cleanly at bottom */
+      /* 4. 防遮挡：Left Dock 与 Explode Bar 停靠在底部导航栏正上方 */
       .left-dock {
         top: auto; left: 8px; right: 8px;
-        bottom: calc(10px + env(safe-area-inset-bottom));
+        bottom: calc(68px + env(safe-area-inset-bottom));
         width: auto; max-height: 40vh;
         z-index: 32; padding-right: 0;
       }
@@ -541,7 +584,7 @@
       /* Explode Bar */
       .explode-bar {
         left: 8px; right: 8px; transform: none;
-        bottom: calc(10px + env(safe-area-inset-bottom));
+        bottom: calc(68px + env(safe-area-inset-bottom));
         padding: 5px 6px; gap: 6px; border-radius: 10px;
         justify-content: space-between;
       }
@@ -553,14 +596,6 @@
       .qb-btns .btn { height: 32px; }
       .modal-card { width: min(92vw, 340px); }
       .toast { top: calc(58px + env(safe-area-inset-top)); max-width: 86vw; text-align: center; }
-    }
-
-    /* Phone Portrait: 工具栏收为纯图标，节省横向滚动距离（主按钮保留文字） */
-    @media (max-width: 520px) {
-      .toolbar .btn:not(.primary) .lbl { display: none; }
-      .toolbar .btn:not(.primary) { width: 34px; padding: 0; }
-      .toolbar .btn .i { width: 17px; height: 17px; }
-      .tb-sep { margin: 0 2px; }
     }
 
     /* Compact Landscape Phone */
@@ -714,6 +749,12 @@
       <path d="M7.5 4.5V3.4A1 1 0 0 1 8.5 2.4h3a1 1 0 0 1 1 1v1.1"/>
       <path d="M7 9.5h6M7 12.8h4.2"/>
     </symbol>
+    <symbol id="i-more" viewBox="0 0 20 20">
+      <path d="M3 6h9M15 6h2M3 10h4M10 10h7M3 14h10M16 14h1"/>
+      <circle cx="13.5" cy="6" r="1.5"/>
+      <circle cx="8.5" cy="10" r="1.5"/>
+      <circle cx="14.5" cy="14" r="1.5"/>
+    </symbol>
   </svg>
 
   <div id="canvas-wrap"></div>
@@ -722,6 +763,35 @@
   <div id="toast" class="toast"></div>
   <div id="drawer-backdrop" class="drawer-backdrop"></div>
   <button id="btn-mobile-drawer" class="mobile-drawer-btn" title="展开零件树与描线设置"><svg class="i" aria-hidden="true"><use href="#i-panel"/></svg><span class="lbl">面板</span></button>
+
+  <!-- 手机端顶部精简栏 (桌面端隐藏) -->
+  <div class="mobile-top-bar" id="mobile-top-bar">
+    <button class="btn primary mtb-btn" id="btn-mtb-upload" type="button" title="打开本地 .step / .stp / .iges 文件">
+      <svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="lbl">打开 STEP</span>
+    </button>
+    <button class="btn mtb-btn" id="btn-mtb-more" type="button" title="更多设置" aria-expanded="false">
+      <svg class="i" aria-hidden="true"><use href="#i-more"/></svg><span class="lbl">更多设置</span>
+    </button>
+  </div>
+
+  <!-- 手机端底部 5 键固定导航栏 (桌面端隐藏) -->
+  <nav class="mobile-bottom-bar" id="mobile-bottom-bar" aria-label="快捷工具">
+    <button class="mbb-btn" id="btn-mbb-measure" type="button">
+      <svg class="i" aria-hidden="true"><use href="#i-measure"/></svg><span>测量</span>
+    </button>
+    <button class="mbb-btn" id="btn-mbb-section" type="button">
+      <svg class="i" aria-hidden="true"><use href="#i-section"/></svg><span>剖面</span>
+    </button>
+    <button class="mbb-btn" id="btn-mbb-explode" type="button">
+      <svg class="i" aria-hidden="true"><use href="#i-explode"/></svg><span>爆炸</span>
+    </button>
+    <button class="mbb-btn" id="btn-mbb-tree" type="button">
+      <svg class="i" aria-hidden="true"><use href="#i-cube"/></svg><span>零件树</span>
+    </button>
+    <button class="mbb-btn" id="btn-mbb-reset" type="button">
+      <svg class="i" aria-hidden="true"><use href="#i-home"/></svg><span>复位</span>
+    </button>
+  </nav>
 
   <!-- 选中零件时的悬浮快捷操作条（类似 CAD 点击面弹出的菜单） -->
   <div id="quick-bar" class="quick-bar">
@@ -2366,6 +2436,7 @@
       document.getElementById('btn-measure').classList.toggle('active-gold', enabled);
       document.getElementById('measure-panel').classList.toggle('show', enabled || state.pinnedMeasures.length > 0);
       if (!enabled) { hoverFaceMesh.visible = false; hoverSphere.visible = false; hoverBadge.style.display = 'none'; }
+      if (typeof syncMobileNav === 'function') syncMobileNav();
     }
 
     function setAnnotating(enabled) {
@@ -2581,6 +2652,7 @@
       const bar = document.getElementById('explode-bar');
       const show = !bar.classList.contains('show');
       bar.classList.toggle('show', show); document.getElementById('btn-explode').classList.toggle('active', show);
+      if (typeof syncMobileNav === 'function') syncMobileNav();
     };
     document.getElementById('sel-explode-mode').onchange = e => { state.explodeMode = e.target.value; applyExplode(); };
     document.getElementById('rng-explode').oninput = e => { state.explodeFactor = Number(e.target.value); document.getElementById('lbl-explode').textContent = state.explodeFactor + '%'; applyExplode(); };
@@ -2592,12 +2664,14 @@
       document.getElementById('btn-section').classList.toggle('active', state.section.enabled);
       document.getElementById('section-panel').classList.toggle('show', state.section.enabled);
       updateSectionPlane();
+      if (typeof syncMobileNav === 'function') syncMobileNav();
     };
     document.getElementById('btn-section-off').onclick = () => {
       state.section.enabled = false;
       document.getElementById('btn-section').classList.remove('active');
       document.getElementById('section-panel').classList.remove('show');
       updateSectionPlane();
+      if (typeof syncMobileNav === 'function') syncMobileNav();
     };
     document.querySelectorAll('[data-axis]').forEach(btn => {
       btn.onclick = () => {
@@ -2706,17 +2780,64 @@
       }
     }
 
-    // ---------- 手机端侧边抽屉自适应逻辑 ----------
+    // ---------- 手机端侧边抽屉 & 拇指热区导航逻辑 ----------
     const sidePanelEl = document.getElementById('side-panel');
     const drawerBackdrop = document.getElementById('drawer-backdrop');
     const mobileDrawerBtn = document.getElementById('btn-mobile-drawer');
+    const toolbarEl = document.querySelector('.toolbar');
+    const btnMtbMore = document.getElementById('btn-mtb-more');
+    const btnMbbMeasure = document.getElementById('btn-mbb-measure');
+    const btnMbbSection = document.getElementById('btn-mbb-section');
+    const btnMbbExplode = document.getElementById('btn-mbb-explode');
+    const btnMbbTree = document.getElementById('btn-mbb-tree');
+
+    function setMobileMoreOpen(open) {
+      toolbarEl.classList.toggle('mobile-more-open', open);
+      btnMtbMore.classList.toggle('active', open);
+      btnMtbMore.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    function syncMobileNav() {
+      btnMbbMeasure.classList.toggle('active', state.measuring);
+      btnMbbSection.classList.toggle('active', state.section.enabled);
+      btnMbbExplode.classList.toggle('active', document.getElementById('explode-bar').classList.contains('show'));
+      btnMbbTree.classList.toggle('active', sidePanelEl.classList.contains('mobile-open'));
+    }
+
     function setMobileDrawer(open) {
       sidePanelEl.classList.toggle('mobile-open', open);
       drawerBackdrop.classList.toggle('show', open);
+      syncMobileNav();
     }
     mobileDrawerBtn.onclick = () => setMobileDrawer(!sidePanelEl.classList.contains('mobile-open'));
     document.getElementById('btn-close-drawer').onclick = () => setMobileDrawer(false);
     drawerBackdrop.onclick = () => setMobileDrawer(false);
+
+    document.getElementById('btn-mtb-upload').onclick = () => {
+      setMobileMoreOpen(false);
+      document.getElementById('btn-upload').click();
+    };
+    btnMtbMore.onclick = () => setMobileMoreOpen(!toolbarEl.classList.contains('mobile-more-open'));
+
+    btnMbbMeasure.onclick = () => { setMobileMoreOpen(false); document.getElementById('btn-measure').click(); };
+    btnMbbSection.onclick = () => { setMobileMoreOpen(false); document.getElementById('btn-section').click(); };
+    btnMbbExplode.onclick = () => { setMobileMoreOpen(false); document.getElementById('btn-explode').click(); };
+    btnMbbTree.onclick = () => { setMobileMoreOpen(false); setMobileDrawer(!sidePanelEl.classList.contains('mobile-open')); };
+    document.getElementById('btn-mbb-reset').onclick = () => { setMobileMoreOpen(false); fitCamera('iso'); };
+
+    // 点击画布空白处自动收起“更多设置”弹出面板
+    renderer.domElement.addEventListener('pointerdown', () => {
+      if (toolbarEl.classList.contains('mobile-more-open')) setMobileMoreOpen(false);
+    });
+
+    // 小屏点击弹出面板里的示例/批注/截图按钮后自动收起面板
+    ['btn-demo', 'btn-pin', 'btn-shot'].forEach(id => {
+      document.getElementById(id).addEventListener('click', () => {
+        if (window.innerWidth <= 820) setMobileMoreOpen(false);
+      });
+    });
+
+    syncMobileNav();
 
     // 小屏默认折叠描线设置卡，打开抽屉时直接优先展示零件树
     if (window.innerWidth <= 820) {
