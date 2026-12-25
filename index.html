@@ -445,11 +445,109 @@
     .err-card h3 .i { width: 20px; height: 20px; }
     .err-card code { background: rgba(0,0,0,0.4); padding: 2px 6px; border-radius: 4px; color: #93c5fd; }
 
+    /* Mobile-only tiny button helper */
+    .mobile-only-btn { display: none; }
+    .sw-slot.filled-1, .sw-slot.filled-2 { cursor: pointer; }
+    .sw-slot.filled-1:active, .sw-slot.filled-2:active { filter: brightness(1.18); }
+    .sw-slot-rm { color: var(--text-dim); font-size: 11px; flex-shrink: 0; opacity: 0.8; }
+
     /* Mobile Drawer & Responsive Controls (hidden on desktop) */
     .mobile-drawer-btn { display: none; }
     .mobile-top-bar { display: none; }
     .mobile-bottom-bar { display: none; }
     .side-panel-mobile-bar { display: none; }
+    .lan-only { display: none !important; }
+    body.lan-ready .lan-only { display: inline-flex !important; }
+
+    /* Shared LAN Model Library Modal */
+    .lib-card { width: min(94vw, 520px); max-height: 82vh; gap: 10px; }
+    .lib-meta-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      padding: 7px 10px; border-radius: 8px;
+      background: rgba(59,130,246,0.08); border: 1px solid rgba(59,130,246,0.28);
+      font-size: 11.5px; color: #bfdbfe;
+    }
+    .lib-url {
+      font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; color: #93c5fd;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; user-select: text;
+    }
+    .lib-toolbar { display: flex; align-items: center; gap: 6px; }
+    .lib-search {
+      flex: 1; min-width: 0; height: 30px; padding: 0 10px; border-radius: 7px;
+      border: 1px solid var(--border); background: rgba(0,0,0,0.28);
+      color: var(--text); font: inherit; font-size: 12px; outline: none; user-select: text;
+    }
+    .lib-search:focus { border-color: var(--accent); }
+    .lib-list {
+      display: flex; flex-direction: column; gap: 5px;
+      overflow-y: auto; max-height: 46vh; padding-right: 2px;
+    }
+    .lib-list::-webkit-scrollbar { width: 4px; }
+    .lib-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.16); border-radius: 4px; }
+    .lib-item {
+      display: flex; align-items: center; gap: 8px;
+      min-height: 48px; padding: 9px 11px; border-radius: 8px;
+      background: rgba(255,255,255,0.045); border: 1px solid var(--border);
+      transition: background-color 0.12s ease, border-color 0.12s ease;
+      cursor: pointer;
+    }
+    .lib-item:hover { background: rgba(255,255,255,0.08); border-color: var(--border-strong); }
+    .lib-item-main { flex: 1; min-width: 0; cursor: pointer; }
+    .lib-item-name {
+      font-size: 12.5px; font-weight: 600; color: var(--text);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .lib-item-sub {
+      font-size: 11px; color: var(--text-dim); margin-top: 2px;
+      font-family: ui-monospace, Consolas, monospace;
+    }
+    .lib-empty {
+      padding: 22px 14px; text-align: center; font-size: 12px; line-height: 1.65;
+      color: var(--text-dim); border: 1px dashed var(--border); border-radius: 9px;
+    }
+    .lib-badge {
+      display: inline-flex; align-items: center; margin-left: 6px;
+      padding: 1px 6px; border-radius: 999px;
+      font-size: 10px; font-weight: 600; letter-spacing: 0.2px;
+      color: #6ee7b7; background: rgba(16,185,129,0.16); border: 1px solid rgba(16,185,129,0.35);
+      vertical-align: middle;
+    }
+    .lib-badge.notes {
+      color: #fcd34d; background: rgba(245,158,11,0.16); border-color: rgba(245,158,11,0.4);
+    }
+    .m-label.is-diff { border-color: #ef4444; background: rgba(69, 10, 10, 0.94); color: #fecaca; }
+    .m-label.is-ok { border-color: #10b981; background: rgba(6, 46, 31, 0.94); color: #a7f3d0; }
+    .m-actual-row {
+      display: flex; align-items: center; gap: 6px; margin-top: 4px;
+    }
+    .m-actual-lbl { font-size: 11px; color: var(--text-dim); white-space: nowrap; flex-shrink: 0; }
+    .m-actual-input {
+      width: 90px; min-width: 0; flex: 1; padding: 3px 6px; border-radius: 5px;
+      border: 1px solid var(--border); background: rgba(0,0,0,0.3);
+      color: var(--text); font-size: 11.5px; font-family: ui-monospace, Consolas, monospace;
+      outline: none; user-select: text;
+    }
+    .m-actual-input:focus { border-color: #f59e0b; }
+    .m-diff-chip {
+      font-size: 10.5px; font-weight: 700; font-family: ui-monospace, Consolas, monospace;
+      padding: 2px 6px; border-radius: 4px; white-space: nowrap; flex-shrink: 0;
+    }
+    .m-diff-chip.diff { color: #fca5a5; background: rgba(239,68,68,0.18); border: 1px solid rgba(239,68,68,0.4); }
+    .m-diff-chip.ok { color: #6ee7b7; background: rgba(16,185,129,0.16); border: 1px solid rgba(16,185,129,0.35); }
+    .measure-sync-bar {
+      display: none; gap: 6px; padding: 6px 8px;
+      border-top: 1px solid var(--border); background: rgba(255,255,255,0.02);
+    }
+    .measure-sync-bar.show { display: flex; }
+    .measure-sync-bar .btn { flex: 1; height: 28px; font-size: 11.5px; }
+    .lib-status { font-size: 11.5px; color: var(--text-dim); min-height: 16px; line-height: 1.5; }
+    .lib-status.is-error { color: #fca5a5; }
+    .lib-tip {
+      font-size: 11px; color: #94a3b8; line-height: 1.45;
+      padding: 6px 9px; border-radius: 7px;
+      background: rgba(255,255,255,0.03); border: 1px solid var(--border);
+    }
+    .mtb-group { display: inline-flex; align-items: center; gap: 6px; pointer-events: none; }
     .drawer-backdrop {
       position: fixed; inset: 0; z-index: 44; display: none;
       background: rgba(6, 10, 18, 0.55); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
@@ -492,6 +590,7 @@
       }
       .toolbar.mobile-more-open { display: flex; }
       .toolbar #btn-upload,
+      .toolbar #btn-library,
       .toolbar #btn-measure,
       .toolbar #btn-section,
       .toolbar #btn-explode,
@@ -575,11 +674,37 @@
       .left-dock {
         top: auto; left: 8px; right: 8px;
         bottom: calc(68px + env(safe-area-inset-bottom));
-        width: auto; max-height: 40vh;
+        width: auto; max-height: 44vh;
         z-index: 32; padding-right: 0;
       }
-      .dock-panel .item-list { max-height: 115px; }
-      .sw-filter-row .btn, .axis-tabs .btn { height: 30px; }
+      .dock-panel .item-list { max-height: 112px; }
+      #measure-history { max-height: 156px; }
+      .sw-filter-row .btn, .axis-tabs .btn { height: 29px; }
+
+      /* 防止 iPhone Safari 点击输入框时自动放大整个页面 */
+      .m-actual-input, .pin-note-input, .lib-search { font-size: 16px; }
+      .m-actual-input { height: 32px; padding: 0 8px; }
+      .pin-note-input { height: 32px; padding: 0 8px; }
+      .measure-sync-bar .btn { height: 34px; font-size: 12px; }
+      .m-label { font-size: 10.5px; padding: 2px 6px; max-width: calc(100vw - 24px); overflow: hidden; text-overflow: ellipsis; }
+
+      /* 手机端测量面板紧凑化与折叠支持（释放更多 3D 触控视野） */
+      .mobile-only-btn { display: inline-flex; }
+      #measure-panel .panel-header { min-height: 34px; padding: 3px 6px 3px 10px; }
+      #measure-panel .sw-filter-row { padding: 4px 6px; gap: 4px; }
+      #measure-panel .sw-sel-box {
+        display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+        padding: 5px 6px;
+      }
+      #measure-panel .sw-slot { padding: 4px 6px; gap: 4px; font-size: 10.5px; min-width: 0; }
+      #measure-panel .sw-slot-tag { font-size: 9.5px; padding: 1px 4px; flex-shrink: 0; }
+      #measure-panel .sw-result-box { padding: 6px 10px; gap: 4px; }
+      #measure-panel .sw-res-val { font-size: 15.5px; }
+      #measure-panel .sw-res-label { font-size: 11px; }
+      #measure-panel.mobile-folded .sw-filter-row,
+      #measure-panel.mobile-folded .sw-sel-box,
+      #measure-panel.mobile-folded .item-list,
+      #measure-panel.mobile-folded .measure-sync-bar { display: none !important; }
 
       /* Explode Bar */
       .explode-bar {
@@ -755,6 +880,22 @@
       <circle cx="8.5" cy="10" r="1.5"/>
       <circle cx="14.5" cy="14" r="1.5"/>
     </symbol>
+    <symbol id="i-library" viewBox="0 0 20 20">
+      <path d="M10 2.8l7 3.6-7 3.6-7-3.6 7-3.6z"/>
+      <path d="M3 10l7 3.6 7-3.6M3 13.6l7 3.6 7-3.6"/>
+    </symbol>
+    <symbol id="i-refresh" viewBox="0 0 20 20">
+      <path d="M16 10a6 6 0 1 1-1.7-4.2"/>
+      <path d="M16 3.5v3.3h-3.3"/>
+    </symbol>
+    <symbol id="i-upload" viewBox="0 0 20 20">
+      <path d="M10 13V3.5M6.5 7L10 3.5 13.5 7"/>
+      <path d="M3.5 13.5v2a1.5 1.5 0 0 0 1.5 1.5h10a1.5 1.5 0 0 0 1.5-1.5v-2"/>
+    </symbol>
+    <symbol id="i-copy" viewBox="0 0 20 20">
+      <rect x="6.5" y="6.5" width="10" height="10" rx="1.4"/>
+      <path d="M13.5 6.5V4.8A1.3 1.3 0 0 0 12.2 3.5H4.8A1.3 1.3 0 0 0 3.5 4.8v7.4a1.3 1.3 0 0 0 1.3 1.3h1.7"/>
+    </symbol>
   </svg>
 
   <div id="canvas-wrap"></div>
@@ -766,9 +907,14 @@
 
   <!-- 手机端顶部精简栏 (桌面端隐藏) -->
   <div class="mobile-top-bar" id="mobile-top-bar">
-    <button class="btn primary mtb-btn" id="btn-mtb-upload" type="button" title="打开本地 .step / .stp / .iges 文件">
-      <svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="lbl">打开 STEP</span>
-    </button>
+    <div class="mtb-group">
+      <button class="btn primary mtb-btn" id="btn-mtb-upload" type="button" title="打开本地 .step / .stp / .iges 文件">
+        <svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="lbl">打开 STEP</span>
+      </button>
+      <button class="btn mtb-btn lan-only" id="btn-mtb-library" type="button" title="打开车间共用模型库">
+        <svg class="i" aria-hidden="true"><use href="#i-library"/></svg><span class="lbl">模型库</span>
+      </button>
+    </div>
     <button class="btn mtb-btn" id="btn-mtb-more" type="button" title="更多设置" aria-expanded="false">
       <svg class="i" aria-hidden="true"><use href="#i-more"/></svg><span class="lbl">更多设置</span>
     </button>
@@ -811,6 +957,7 @@
   <div class="toolbar">
     <button class="btn primary" id="btn-upload" title="打开本地 .step / .stp / .iges 文件"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="lbl">打开 STEP</span></button>
     <input type="file" id="file-input" accept=".step,.stp,.iges,.igs,.brep" style="display:none" />
+    <button class="btn lan-only" id="btn-library" title="打开车间局域网共用模型库"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg><span class="lbl">模型库</span></button>
     <button class="btn" id="btn-demo" title="加载内置机械法兰装配体"><svg class="i" aria-hidden="true"><use href="#i-cube"/></svg><span class="lbl">示例</span></button>
 
     <div class="tb-sep"></div>
@@ -894,8 +1041,11 @@
 
     <div class="dock-panel" id="measure-panel">
       <div class="panel-header" style="cursor:default">
-        <span class="ph-title gold"><svg class="i" aria-hidden="true"><use href="#i-measure"/></svg>智能测量 (CAD 模式)</span>
-        <button class="btn btn-sm" id="btn-clear-sw">清空选择</button>
+        <span class="ph-title gold"><svg class="i" aria-hidden="true"><use href="#i-measure"/></svg>智能测量 (CAD)</span>
+        <div style="display:flex;gap:4px">
+          <button class="btn btn-sm mobile-only-btn" id="btn-measure-fold" type="button">收起</button>
+          <button class="btn btn-sm" id="btn-clear-sw">清空</button>
+        </div>
       </div>
       <div class="sw-filter-row">
         <button class="btn active" data-mfilter="smart" title="自动识别面、孔/圆柱、顶点"><svg class="i" aria-hidden="true"><use href="#i-smart"/></svg><span class="lbl">智能</span></button>
@@ -913,9 +1063,13 @@
         </div>
       </div>
       <div class="sw-result-box" id="sw-result-box">
-        <div class="sw-res-label">提示：单击圆孔直接看 Ø 直径；点两平面看间距或折弯角；点空白处清空重测。</div>
+        <div class="sw-res-label">提示：点水平面直读距地面高度；点圆孔看 Ø 直径；点两面看间距或夹角。</div>
       </div>
       <div class="item-list" id="measure-history" style="display:none"></div>
+      <div class="measure-sync-bar" id="measure-sync-bar">
+        <button class="btn btn-sm primary lan-only" id="btn-save-notes" type="button">保存到服务器</button>
+        <button class="btn btn-sm" id="btn-copy-notes" type="button">复制改图清单</button>
+      </div>
     </div>
 
     <div class="dock-panel" id="pin-panel">
@@ -1045,6 +1199,31 @@
         <button class="btn primary clip-btn-main" id="btn-clip-load"><svg class="i" aria-hidden="true"><use href="#i-clip"/></svg><span class="lbl">点击加载模型</span></button>
         <button class="btn clip-btn-sub" id="btn-clip-cancel">取消，手动选择文件</button>
       </div>
+    </div>
+  </div>
+
+  <!-- 车间局域网共用模型库弹窗 -->
+  <div class="modal-backdrop" id="lib-modal" role="dialog" aria-modal="true" aria-labelledby="lib-modal-title">
+    <div class="modal-card lib-card">
+      <div class="modal-title">
+        <span class="ph-title" id="lib-modal-title"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>车间共用模型库</span>
+        <div style="display:flex;align-items:center;gap:4px">
+          <button class="item-del" id="btn-lib-refresh" title="刷新模型列表"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg></button>
+          <button class="item-del" id="btn-lib-close" title="关闭"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button>
+        </div>
+      </div>
+      <div class="lib-meta-bar">
+        <span class="lib-url" id="lib-lan-url" title="手机访问地址">局域网地址检测中...</span>
+        <button class="btn btn-sm" id="btn-lib-copy-url" type="button"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg><span>复制地址</span></button>
+      </div>
+      <div class="lib-toolbar">
+        <input type="text" class="lib-search" id="lib-search" placeholder="搜索文件名 / 分类目录..." />
+        <button class="btn primary" id="btn-lib-upload" type="button" title="上传模型到局域网共享目录"><svg class="i" aria-hidden="true"><use href="#i-upload"/></svg><span class="lbl">上传</span></button>
+        <input type="file" id="lib-upload-input" accept=".step,.stp,.iges,.igs,.brep" style="display:none" />
+      </div>
+      <div class="lib-list" id="lib-list"></div>
+      <div class="lib-tip">连厂内 Wi-Fi 打开此地址即可直接点选浏览；模型加载完成后，即使走到信号弱或断网区域，仍可继续旋转、测量、剖面和爆炸查看。</div>
+      <div class="lib-status" id="lib-status"></div>
     </div>
   </div>
 
@@ -1935,18 +2114,134 @@
       return map;
     }
 
+    const OCCT_PARAMS = {
+      linearUnit: 'millimeter',
+      linearDeflectionType: 'bounding_box_ratio',
+      linearDeflection: 0.0025,
+      angularDeflection: 0.55
+    };
+
+    function yieldFrame() {
+      return new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
+    }
+
+    function encodeModelCache(displayName, rawParts) {
+      const partMetas = [];
+      const chunks = [];
+      let offset = 0;
+
+      for (const rp of rawParts) {
+        const geom = rp.geometry;
+        const pos = geom.attributes.position && geom.attributes.position.array;
+        if (!pos) continue;
+        const posBytes = new Uint8Array(pos.buffer, pos.byteOffset, pos.byteLength);
+        const posOff = offset;
+        chunks.push(posBytes);
+        offset += posBytes.byteLength;
+
+        const norm = geom.attributes.normal && geom.attributes.normal.array;
+        let normOff = 0, normCount = 0;
+        if (norm) {
+          const normBytes = new Uint8Array(norm.buffer, norm.byteOffset, norm.byteLength);
+          normOff = offset;
+          normCount = norm.length;
+          chunks.push(normBytes);
+          offset += normBytes.byteLength;
+        }
+
+        const idx = geom.index && geom.index.array;
+        let idxOff = 0, idxCount = 0;
+        if (idx) {
+          const idxArr = idx instanceof Uint32Array ? idx : new Uint32Array(idx);
+          const idxBytes = new Uint8Array(idxArr.buffer, idxArr.byteOffset, idxArr.byteLength);
+          idxOff = offset;
+          idxCount = idxArr.length;
+          chunks.push(idxBytes);
+          offset += idxBytes.byteLength;
+        }
+
+        partMetas.push({
+          name: rp.name,
+          path: rp.path,
+          color: rp.color || null,
+          brepFaces: rp.brepFaces || null,
+          posOff,
+          posCount: pos.length,
+          normOff,
+          normCount,
+          idxOff,
+          idxCount
+        });
+      }
+
+      const jsonBytes = new TextEncoder().encode(JSON.stringify({ v: 1, name: displayName, parts: partMetas }));
+      const jsonPadLen = (jsonBytes.length + 3) & ~3;
+      const headerLen = 8 + jsonPadLen;
+      const out = new Uint8Array(headerLen + offset);
+      out[0] = 0x53; out[1] = 0x56; out[2] = 0x43; out[3] = 0x31; // 'SVC1'
+      new DataView(out.buffer).setUint32(4, jsonBytes.length, true);
+      out.set(jsonBytes, 8);
+      let cursor = headerLen;
+      for (const ch of chunks) {
+        out.set(ch, cursor);
+        cursor += ch.byteLength;
+      }
+      return out;
+    }
+
+    function decodeModelCache(arrayBuf) {
+      if (!arrayBuf || arrayBuf.byteLength < 8) throw new Error('缓存数据无效');
+      const u8 = new Uint8Array(arrayBuf);
+      if (u8[0] !== 0x53 || u8[1] !== 0x56 || u8[2] !== 0x43 || u8[3] !== 0x31) {
+        throw new Error('缓存格式不匹配');
+      }
+      const jsonLen = new DataView(arrayBuf).getUint32(4, true);
+      const base = 8 + ((jsonLen + 3) & ~3);
+      if (base > arrayBuf.byteLength) throw new Error('缓存头损坏');
+      const meta = JSON.parse(new TextDecoder('utf-8').decode(u8.subarray(8, 8 + jsonLen)));
+      if (!meta || meta.v !== 1 || !Array.isArray(meta.parts)) throw new Error('缓存版本不支持');
+
+      return meta.parts.map(p => {
+        const geom = new THREE.BufferGeometry();
+        geom.setAttribute('position', new THREE.BufferAttribute(new Float32Array(arrayBuf, base + p.posOff, p.posCount), 3));
+        if (p.normCount > 0) {
+          geom.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(arrayBuf, base + p.normOff, p.normCount), 3));
+        }
+        if (p.idxCount > 0) {
+          geom.setIndex(new THREE.BufferAttribute(new Uint32Array(arrayBuf, base + p.idxOff, p.idxCount), 1));
+        }
+        return {
+          name: p.name,
+          path: p.path || p.name,
+          geometry: geom,
+          color: p.color || null,
+          brepFaces: p.brepFaces || null
+        };
+      });
+    }
+
     async function loadStepFile(file, opts = {}) {
       const overlay = document.getElementById('loading-overlay');
-      document.getElementById('loading-text').textContent = `正在解析 ${file.name} ...`;
+      const loadTxt = document.getElementById('loading-text');
+      const tStart = performance.now();
+      loadTxt.textContent = `正在初始化解析引擎...`;
       overlay.classList.add('show');
+      await yieldFrame();
       try {
         const occt = await ensureOcct();
+        const tOcct = performance.now();
         const buf = new Uint8Array(await file.arrayBuffer());
+        const sizeMb = (buf.byteLength / (1024 * 1024)).toFixed(1);
+        loadTxt.textContent = `正在解析 ${file.name} (${sizeMb} MB，首次解析较慢)...`;
+        await yieldFrame();
+
         const ext = file.name.split('.').pop().toLowerCase();
+        const tParseStart = performance.now();
         let res;
-        if (ext === 'iges' || ext === 'igs') res = occt.ReadIgesFile(buf, null);
+        if (ext === 'iges' || ext === 'igs') res = occt.ReadIgesFile(buf, OCCT_PARAMS);
         else if (ext === 'brep') res = occt.ReadBrepFile(buf, null);
-        else res = occt.ReadStepFile(buf, null);
+        else res = occt.ReadStepFile(buf, OCCT_PARAMS);
+        const tParseEnd = performance.now();
         if (!res || !res.success || !res.meshes || res.meshes.length === 0) {
           throw new Error('文件解析失败或不包含有效实体网格');
         }
@@ -1988,7 +2283,37 @@
             brepFaces: m.brep_faces || null
           };
         });
+
+        loadTxt.textContent = `正在构建 3D 网格与边线 (${rawParts.length} 个零件)...`;
+        await yieldFrame();
+        const tBuildStart = performance.now();
         finalizeLoadedModel(file.name, rawParts);
+        const tBuildEnd = performance.now();
+        console.info(`[STEP] ${file.name} | 引擎初始化: ${((tOcct-tStart)/1000).toFixed(2)}s | OCCT解析: ${((tParseEnd-tParseStart)/1000).toFixed(2)}s | 建网格与边线: ${((tBuildEnd-tBuildStart)/1000).toFixed(2)}s | 零件数: ${rawParts.length}`);
+
+        // 若来自局域网共用模型库，后台静默上传解析缓存，供其他手机秒开
+        if (opts.lanMeta && opts.lanMeta.path) {
+          const meta = opts.lanMeta;
+          setTimeout(async () => {
+            try {
+              const cacheBytes = encodeModelCache(file.name, rawParts);
+              const r = await fetch(`./api/cache?path=${encodeURIComponent(meta.path)}&mtime=${meta.mtimeMs || 0}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/octet-stream' },
+                body: cacheBytes
+              });
+              if (r.ok) {
+                const hit = lanState.models.find(x => x.path === meta.path);
+                if (hit) { hit.cached = true; hit.cacheSize = cacheBytes.byteLength; }
+                showToast(`已生成共享极速缓存 (${((tBuildEnd-tStart)/1000).toFixed(1)}s)，下次打开将秒开`);
+              }
+            } catch (e) {
+              console.warn('[STEP] cache upload skipped:', e);
+            }
+          }, 50);
+        } else if (!opts.quietToast) {
+          showToast(`解析完成（${((tBuildEnd-tStart)/1000).toFixed(1)}s）`);
+        }
       } catch (err) {
         if (opts.rethrow) throw err;
         alert('解析失败：' + err.message);
@@ -2104,7 +2429,7 @@
       };
     }
 
-    function pickEntity(clientX, clientY, filter = 'smart') {
+    function pickEntity(clientX, clientY, filter = 'smart', isTouch = false) {
       const rect = renderer.domElement.getBoundingClientRect();
       pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
       pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
@@ -2124,12 +2449,14 @@
       const invMat = new THREE.Matrix4().copy(hit.object.matrixWorld).invert();
 
       let snappedWorld = null;
-      if (filter !== 'face' && hit.face) {
+      // 触控智能模式下不自动抢吸附网格顶点，优先命中整面与圆柱孔；需要选点请切到「仅点」
+      const allowVertexSnap = filter === 'vertex' || (filter === 'smart' && !isTouch);
+      if (allowVertexSnap && hit.face) {
         const posAttr = hit.object.geometry.attributes.position;
         const indices = [hit.face.a, hit.face.b, hit.face.c];
         const hitScr = projectToScreen(hit.point);
         let bestD = Infinity;
-        const thresh = filter === 'vertex' ? 18 : 11;
+        const thresh = filter === 'vertex' ? (isTouch ? 26 : 18) : 11;
         for (const vi of indices) {
           const vw = new THREE.Vector3().fromBufferAttribute(posAttr, vi).applyMatrix4(hit.object.matrixWorld);
           const vs = projectToScreen(vw);
@@ -2211,20 +2538,42 @@
       activeSwLabel.style.display = 'none'; activeSwLabelAnchor = null;
       renderSwSlots();
       document.getElementById('sw-result-box').innerHTML =
-        '<div class="sw-res-label">提示：单击圆孔直接看 Ø 直径；点两平面看间距或折弯角；点空白处清空重测。</div>';
+        '<div class="sw-res-label">提示：点水平面直读距地面高度；点圆孔看 Ø 直径；点两面看间距或夹角。</div>';
     }
 
     function renderSwSlots() {
       const s1 = document.getElementById('sw-slot-1'), s2 = document.getElementById('sw-slot-2');
       s1.className = state.swSel[0] ? 'sw-slot filled-1' : 'sw-slot';
+      s1.title = state.swSel[0] ? '点击移除项 1' : '';
       s1.innerHTML = state.swSel[0]
-        ? `<span class="sw-slot-tag t1">项 1</span><span class="sw-slot-text" title="${entityTitle(state.swSel[0])}">${entityTitle(state.swSel[0])}</span>`
-        : `<span class="sw-slot-tag t1">项 1</span><span class="sw-slot-text sw-slot-empty">点击平面、圆孔或顶点...</span>`;
+        ? `<span class="sw-slot-tag t1">项 1</span><span class="sw-slot-text" title="${entityTitle(state.swSel[0])}">${entityTitle(state.swSel[0])}</span><span class="sw-slot-rm">×</span>`
+        : `<span class="sw-slot-tag t1">项 1</span><span class="sw-slot-text sw-slot-empty">点选面 / 孔...</span>`;
       s2.className = state.swSel[1] ? 'sw-slot filled-2' : 'sw-slot';
+      s2.title = state.swSel[1] ? '点击移除项 2' : '';
       s2.innerHTML = state.swSel[1]
-        ? `<span class="sw-slot-tag t2">项 2</span><span class="sw-slot-text" title="${entityTitle(state.swSel[1])}">${entityTitle(state.swSel[1])}</span>`
-        : `<span class="sw-slot-tag t2">项 2</span><span class="sw-slot-text sw-slot-empty">再点一项测间距 / 夹角 / 孔距</span>`;
+        ? `<span class="sw-slot-tag t2">项 2</span><span class="sw-slot-text" title="${entityTitle(state.swSel[1])}">${entityTitle(state.swSel[1])}</span><span class="sw-slot-rm">×</span>`
+        : `<span class="sw-slot-tag t2">项 2</span><span class="sw-slot-text sw-slot-empty">再点测间距 / 孔距</span>`;
     }
+
+    // 点选已填槽位可单独移除该项，避免手机端误点重选两项
+    document.getElementById('sw-slot-1').onclick = () => {
+      if (!state.swSel[0]) return;
+      state.swSel.splice(0, 1);
+      if (state.swSel.length === 0) clearSwSelection();
+      else evaluateSwMeasurement();
+    };
+    document.getElementById('sw-slot-2').onclick = () => {
+      if (!state.swSel[1]) return;
+      state.swSel.splice(1, 1);
+      evaluateSwMeasurement();
+    };
+
+    const measurePanelEl = document.getElementById('measure-panel');
+    const btnMeasureFold = document.getElementById('btn-measure-fold');
+    btnMeasureFold.onclick = () => {
+      const folded = measurePanelEl.classList.toggle('mobile-folded');
+      btnMeasureFold.textContent = folded ? '展开' : '收起';
+    };
 
     function evaluateSwMeasurement() {
       clearGroup(swActiveGroup);
@@ -2254,14 +2603,41 @@
           addLine3D(swActiveGroup, w1.center.clone().addScaledVector(w1.axis, state.modelRadius*0.35), w1.center.clone().addScaledVector(w1.axis, -state.modelRadius*0.35), 0xf59e0b, true);
           activeSwLabel.textContent = `Ø ${w1.diameter.toFixed(2)} mm (R ${w1.radius.toFixed(2)})`;
           activeSwLabelAnchor = w1.center.clone();
+          lastSwSummary = { title: '直径 Ø', val: `Ø ${w1.diameter.toFixed(2)} mm`, pA: w1.center.clone(), pB: w1.center.clone() };
           box.innerHTML = `
             <div class="sw-res-main"><span class="sw-res-label">直径 Ø</span><span class="sw-res-val">Ø ${w1.diameter.toFixed(2)} mm</span></div>
             <div class="sw-res-sub"><span class="sw-chip">半径 R: ${w1.radius.toFixed(2)} mm</span><span class="sw-chip">面积: ${w1.area.toFixed(1)} mm²</span></div>
-            <div class="sw-res-sub"><span class="sw-chip dx">X ${w1.center.x.toFixed(2)}</span><span class="sw-chip dy">Y ${w1.center.y.toFixed(2)}</span><span class="sw-chip dz">Z ${w1.center.z.toFixed(2)}</span></div>`;
+            <div class="sw-res-sub"><span class="sw-chip dx">X ${w1.center.x.toFixed(2)}</span><span class="sw-chip dy">Y ${w1.center.y.toFixed(2)}</span><span class="sw-chip dz">Z ${w1.center.z.toFixed(2)}</span></div>
+            <div class="sw-res-actions"><button class="btn btn-sm primary" id="btn-pin-measure">${svgIcon('i-pin')}<span class="lbl">固定此标注</span></button></div>`;
+          const pinBtn = document.getElementById('btn-pin-measure');
+          if (pinBtn) pinBtn.onclick = () => pinCurrentMeasurement();
         } else if (w1.kind === 'plane') {
-          activeSwLabel.textContent = `面积 ${w1.area.toFixed(1)} mm²`;
-          activeSwLabelAnchor = w1.point.clone();
-          box.innerHTML = `<div class="sw-res-main"><span class="sw-res-label">平面面积</span><span class="sw-res-val">${w1.area.toFixed(1)} mm²</span></div><div class="sw-res-sub"><span class="sw-chip">法向 (${w1.normal.x.toFixed(2)}, ${w1.normal.y.toFixed(2)}, ${w1.normal.z.toFixed(2)})</span></div>`;
+          const isHoriz = Math.abs(w1.normal.y) > 0.999;
+          if (isHoriz) {
+            const rawY = w1.point.y;
+            const h = Math.abs(rawY) < 1e-3 ? 0 : Math.abs(rawY);
+            const pA = w1.point.clone();
+            const pB = new THREE.Vector3(w1.point.x, 0, w1.point.z);
+            const mainVal = `${h.toFixed(2)} mm`;
+            if (h > 1e-3) {
+              addDot3D(swActiveGroup, pA, 0x10b981);
+              addDot3D(swActiveGroup, pB, 0xf59e0b);
+              addLine3D(swActiveGroup, pA, pB, 0xf59e0b, false);
+            }
+            activeSwLabel.textContent = `距地面 ${mainVal}`;
+            activeSwLabelAnchor = pA.clone().add(pB).multiplyScalar(0.5);
+            lastSwSummary = { title: '距地面高度', val: mainVal, pA: pA.clone(), pB: pB.clone() };
+            box.innerHTML = `
+              <div class="sw-res-main"><span class="sw-res-label">距地面高度</span><span class="sw-res-val">${mainVal}</span></div>
+              <div class="sw-res-sub"><span class="sw-chip">水平面 (平行地面)</span><span class="sw-chip">面积: ${w1.area.toFixed(1)} mm²</span></div>
+              <div class="sw-res-actions"><button class="btn btn-sm primary" id="btn-pin-measure">${svgIcon('i-pin')}<span class="lbl">固定此标注</span></button></div>`;
+            const pinBtn = document.getElementById('btn-pin-measure');
+            if (pinBtn) pinBtn.onclick = () => pinCurrentMeasurement();
+          } else {
+            activeSwLabel.textContent = `面积 ${w1.area.toFixed(1)} mm²`;
+            activeSwLabelAnchor = w1.point.clone();
+            box.innerHTML = `<div class="sw-res-main"><span class="sw-res-label">平面面积</span><span class="sw-res-val">${w1.area.toFixed(1)} mm²</span></div><div class="sw-res-sub"><span class="sw-chip">法向 (${w1.normal.x.toFixed(2)}, ${w1.normal.y.toFixed(2)}, ${w1.normal.z.toFixed(2)})</span></div>`;
+          }
         } else if (w1.kind === 'point') {
           activeSwLabel.textContent = `(${w1.point.x.toFixed(1)}, ${w1.point.y.toFixed(1)}, ${w1.point.z.toFixed(1)})`;
           activeSwLabelAnchor = w1.point.clone();
@@ -2348,17 +2724,81 @@
       if (pinBtn) pinBtn.onclick = () => pinCurrentMeasurement();
     }
 
+    function parseMeasureVal(valStr) {
+      const s = String(valStr || '');
+      const m = s.match(/-?\d+(?:\.\d+)?/);
+      const numVal = m ? parseFloat(m[0]) : NaN;
+      const unit = s.includes('°') ? '°' : 'mm';
+      return { numVal, unit };
+    }
+
+    function getMeasureDiffInfo(m) {
+      const raw = (m.actual === undefined || m.actual === null) ? '' : String(m.actual).trim();
+      if (!raw || Number.isNaN(m.numVal)) return null;
+      const act = parseFloat(raw);
+      if (Number.isNaN(act)) return null;
+      const diff = act - m.numVal;
+      const isZero = Math.abs(diff) < 0.005;
+      const sign = diff > 0 ? '+' : '';
+      return {
+        act,
+        diff,
+        isZero,
+        text: isZero ? '一致' : `Δ ${sign}${diff.toFixed(2)} ${m.unit}`
+      };
+    }
+
+    function formatPinnedMeasureLabel(m) {
+      const diffInfo = getMeasureDiffInfo(m);
+      const prefix = m.note ? `${m.note} ` : '';
+      if (!diffInfo) return m.note ? `${m.note}: ${m.val}` : m.val;
+      if (diffInfo.isZero) return `${prefix}${m.val} (一致)`;
+      const sign = diffInfo.diff > 0 ? '+' : '';
+      return `${prefix}图${m.val} → 实${diffInfo.act.toFixed(2)}${m.unit} (${sign}${diffInfo.diff.toFixed(2)})`;
+    }
+
+    function updatePinnedMeasureVisual(m) {
+      const diffInfo = getMeasureDiffInfo(m);
+      m.labelEl.textContent = formatPinnedMeasureLabel(m);
+      m.labelEl.classList.toggle('is-diff', !!(diffInfo && !diffInfo.isZero));
+      m.labelEl.classList.toggle('is-ok', !!(diffInfo && diffInfo.isZero));
+      if (!m.isPointOnly && m.line && m.line.material && m.line.material.color) {
+        m.line.material.color.setHex(diffInfo && !diffInfo.isZero ? 0xef4444 : (diffInfo && diffInfo.isZero ? 0x10b981 : 0x3b82f6));
+      }
+    }
+
+    function createPinnedMeasureObj(opts) {
+      const { id, title, val, note = '', actual = '', pA, pB } = opts;
+      const isPointOnly = pA.distanceToSquared(pB) < 1e-8;
+      const line = isPointOnly ? addDot3D(swPinnedGroup, pA, 0xf59e0b, 0.015) : addLine3D(swPinnedGroup, pA, pB, 0x3b82f6, false);
+      const dotA = addDot3D(swPinnedGroup, pA, 0x10b981, 0.012);
+      const dotB = isPointOnly ? dotA : addDot3D(swPinnedGroup, pB, 0xef4444, 0.012);
+      const labelEl = document.createElement('div');
+      labelEl.className = 'm-label';
+      labelsLayer.appendChild(labelEl);
+      const parsed = parseMeasureVal(val);
+      const obj = { id, title, val, numVal: parsed.numVal, unit: parsed.unit, note, actual, isPointOnly, pA, pB, line, dotA, dotB, labelEl };
+      updatePinnedMeasureVisual(obj);
+      state.pinnedMeasures.push(obj);
+      return obj;
+    }
+
     function pinCurrentMeasurement() {
       if (!lastSwSummary) return;
       const { title, val, pA, pB } = lastSwSummary;
-      const id = Date.now() + Math.random();
-      const line = addLine3D(swPinnedGroup, pA, pB, 0x3b82f6, false);
-      const dotA = addDot3D(swPinnedGroup, pA, 0x10b981, 0.012);
-      const dotB = addDot3D(swPinnedGroup, pB, 0xef4444, 0.012);
-      const labelEl = document.createElement('div');
-      labelEl.className = 'm-label'; labelEl.textContent = val; labelsLayer.appendChild(labelEl);
-      state.pinnedMeasures.push({ id, title, val, pA, pB, line, dotA, dotB, labelEl });
+      createPinnedMeasureObj({
+        id: Date.now() + Math.random(),
+        title, val, note: '', actual: '',
+        pA: pA.clone(), pB: pB.clone()
+      });
       renderPinnedList(); clearSwSelection();
+    }
+
+    function updateMeasureSyncBar() {
+      const bar = document.getElementById('measure-sync-bar');
+      if (!bar) return;
+      const hasAny = state.pinnedMeasures.length > 0 || state.pins.length > 0;
+      bar.classList.toggle('show', hasAny);
     }
 
     function renderPinnedList() {
@@ -2368,13 +2808,48 @@
       state.pinnedMeasures.forEach((m, idx) => {
         const div = document.createElement('div');
         div.className = 'list-item';
-        div.innerHTML = `<div class="item-top"><span style="color:#60a5fa;font-weight:700">#${idx+1} ${m.title}: ${m.val}</span><button class="item-del" title="删除">${svgIcon('i-close')}</button></div>`;
+        const diffInfo = getMeasureDiffInfo(m);
+        div.innerHTML = `
+          <div class="item-top"><span style="color:#60a5fa;font-weight:700">#${idx+1} ${m.title}: ${m.val}</span><button class="item-del" title="删除">${svgIcon('i-close')}</button></div>
+          <div class="m-actual-row">
+            <span class="m-actual-lbl">实测</span>
+            <input type="text" inputmode="decimal" class="m-actual-input" placeholder="现场实测 (${m.unit})" />
+            <span class="m-diff-chip" style="display:none"></span>
+          </div>
+          <input type="text" class="pin-note-input" placeholder="改图备注（如：实际板厚偏大，需改 123.5）" />`;
+        const actInp = div.querySelector('.m-actual-input');
+        const diffEl = div.querySelector('.m-diff-chip');
+        const noteInp = div.querySelector('.pin-note-input');
+        actInp.value = m.actual || '';
+        noteInp.value = m.note || '';
+
+        const paintDiff = () => {
+          const info = getMeasureDiffInfo(m);
+          if (!info) { diffEl.style.display = 'none'; return; }
+          diffEl.style.display = 'inline-block';
+          diffEl.textContent = info.text;
+          diffEl.className = 'm-diff-chip ' + (info.isZero ? 'ok' : 'diff');
+        };
+        paintDiff();
+
+        actInp.addEventListener('input', e => {
+          m.actual = e.target.value.trim();
+          paintDiff();
+          updatePinnedMeasureVisual(m);
+        });
+        noteInp.addEventListener('input', e => {
+          m.note = e.target.value.trim();
+          updatePinnedMeasureVisual(m);
+        });
         div.querySelector('.item-del').onclick = () => {
-          swPinnedGroup.remove(m.line, m.dotA, m.dotB); m.line.geometry.dispose(); m.line.material.dispose(); m.labelEl.remove();
+          swPinnedGroup.remove(m.line, m.dotA);
+          if (m.dotB !== m.dotA) { swPinnedGroup.remove(m.dotB); m.dotB.geometry.dispose(); m.dotB.material.dispose(); }
+          m.line.geometry.dispose(); m.line.material.dispose(); m.dotA.geometry.dispose(); m.dotA.material.dispose(); m.labelEl.remove();
           state.pinnedMeasures = state.pinnedMeasures.filter(x => x.id !== m.id); renderPinnedList();
         };
         list.appendChild(div);
       });
+      updateMeasureSyncBar();
     }
 
     function clearPinnedMeasures() {
@@ -2459,9 +2934,11 @@
     renderer.domElement.addEventListener('pointermove', e => {
       state.lastPointer.x = e.clientX;
       state.lastPointer.y = e.clientY;
+      // 触控拖拽不执行悬停拾取，避免手机端旋转卡顿与标签遮挡手指
+      if (e.pointerType === 'touch') return;
 
       if (state.measuring) {
-        const ent = pickEntity(e.clientX, e.clientY, state.measureFilter);
+        const ent = pickEntity(e.clientX, e.clientY, state.measureFilter, false);
         if (!ent) { hoverFaceMesh.visible = false; hoverSphere.visible = false; hoverBadge.style.display = 'none'; lastHoverKey = ''; return; }
         hoverBadge.style.display = 'block';
         hoverBadge.style.left = (e.clientX + 14) + 'px'; hoverBadge.style.top = (e.clientY - 24) + 'px';
@@ -2500,21 +2977,29 @@
 
     renderer.domElement.addEventListener('pointerup', e => {
       if (e.button !== 0) return;
-      const moveThresh = e.pointerType === 'touch' ? 12 : 5;
+      const isTouch = e.pointerType === 'touch';
+      const moveThresh = isTouch ? 12 : 5;
       if (Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y) > moveThresh) return;
 
       if (state.measuring) {
-        const ent = pickEntity(e.clientX, e.clientY, state.measureFilter);
-        if (!ent) { clearSwSelection(); return; }
+        const ent = pickEntity(e.clientX, e.clientY, state.measureFilter, isTouch);
+        if (!ent) {
+          if (isTouch) {
+            if (state.swSel.length > 0) showToast('未点中面或孔，已保留当前选择（点「清空」重测）');
+          } else {
+            clearSwSelection();
+          }
+          return;
+        }
         if (state.swSel.length >= 2) state.swSel = [ent];
         else state.swSel.push(ent);
         evaluateSwMeasurement();
       } else if (state.annotating) {
-        const ent = pickEntity(e.clientX, e.clientY, 'vertex');
+        const ent = pickEntity(e.clientX, e.clientY, 'vertex', isTouch);
         if (ent) addPin(ent);
       } else {
         // 普通浏览模式：单击零件面，选中并弹出快捷操作条（隐藏 / 半透明 / 孤立 / 聚焦）
-        const ent = pickEntity(e.clientX, e.clientY, 'face');
+        const ent = pickEntity(e.clientX, e.clientY, 'face', isTouch);
         if (ent) selectPart(ent.part.id, { x: e.clientX, y: e.clientY });
         else selectPart(null);
       }
@@ -2609,7 +3094,13 @@
         }
         for (const m of state.pinnedMeasures) {
           const scr = projectToScreen(m.pA.clone().add(m.pB).multiplyScalar(0.5));
-          if (scr.visible) drawPill(scr.x, scr.y, m.val, 'rgba(15,23,42,0.92)', '#3b82f6', '#f8fafc');
+          if (!scr.visible) continue;
+          const diffInfo = getMeasureDiffInfo(m);
+          const lbl = formatPinnedMeasureLabel(m);
+          const bg = diffInfo && !diffInfo.isZero ? 'rgba(69,10,10,0.94)' : (diffInfo && diffInfo.isZero ? 'rgba(6,46,31,0.94)' : 'rgba(15,23,42,0.92)');
+          const bd = diffInfo && !diffInfo.isZero ? '#ef4444' : (diffInfo && diffInfo.isZero ? '#10b981' : '#3b82f6');
+          const fg = diffInfo && !diffInfo.isZero ? '#fecaca' : (diffInfo && diffInfo.isZero ? '#a7f3d0' : '#f8fafc');
+          drawPill(scr.x, scr.y, lbl, bg, bd, fg);
         }
         if (state.showPins) {
           for (const p of state.pins) {
@@ -2633,8 +3124,8 @@
 
     // ---------- 事件绑定 ----------
     document.getElementById('btn-upload').onclick = () => document.getElementById('file-input').click();
-    document.getElementById('file-input').onchange = e => { if (e.target.files[0]) loadStepFile(e.target.files[0]); e.target.value = ''; };
-    document.getElementById('btn-demo').onclick = loadDemoAssembly;
+    document.getElementById('file-input').onchange = e => { if (e.target.files[0]) { lanState.activeModel = null; loadStepFile(e.target.files[0]); } e.target.value = ''; };
+    document.getElementById('btn-demo').onclick = () => { lanState.activeModel = null; loadDemoAssembly(); };
 
     document.getElementById('sel-render-mode').onchange = e => { state.renderMode = e.target.value; refreshAllMaterials(); savePrefs(); };
     document.getElementById('sel-color-mode').onchange = e => { state.colorMode = e.target.value; refreshAllMaterials(); renderPartTree(); savePrefs(); };
@@ -3011,8 +3502,382 @@
       });
     })();
 
-    loadDemoAssembly();
-    animate();
+    async function copyTextCompat(text) {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function' && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return;
+      }
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      if (!ok) throw new Error('复制失败，请长按链接手动复制');
+    }
+
+    function formatFileSize(bytes) {
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+    }
+
+    async function loadStepFromUrl(url, displayName, lanMeta = null) {
+      const overlay = document.getElementById('loading-overlay');
+      const loadTxt = document.getElementById('loading-text');
+      const t0 = performance.now();
+      overlay.classList.add('show');
+      try {
+        // 优先尝试局域网极速二进制缓存（跳过 7.6MB WASM 下载与 OCCT 解析）
+        if (lanMeta && lanMeta.cached && lanMeta.cacheUrl) {
+          try {
+            loadTxt.textContent = `正在极速加载 ${displayName} ...`;
+            const cRes = await fetch(lanMeta.cacheUrl, { cache: 'no-store' });
+            if (cRes.ok) {
+              const cBuf = await cRes.arrayBuffer();
+              const rawParts = decodeModelCache(cBuf);
+              loadTxt.textContent = `正在渲染 ${displayName} (${rawParts.length} 个零件)...`;
+              await yieldFrame();
+              finalizeLoadedModel(displayName, rawParts);
+              if (lanMeta && lanMeta.path) {
+                lanState.activeModel = lanMeta;
+                loadNotesFromServer(lanMeta.path);
+              }
+              const dt = ((performance.now() - t0) / 1000).toFixed(2);
+              console.info(`[STEP-CACHE] ${displayName} | 秒开耗时: ${dt}s | 缓存大小: ${formatFileSize(cBuf.byteLength)}`);
+              showToast(`极速缓存已加载（${dt}s）`);
+              return true;
+            }
+          } catch (ce) {
+            console.warn('[STEP-CACHE] fallback to raw parse:', ce);
+          }
+        }
+
+        loadTxt.textContent = `正在下载 ${displayName} ...`;
+        const res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const buf = await res.arrayBuffer();
+        const file = new File([buf], displayName, { type: 'application/octet-stream' });
+        await loadStepFile(file, { rethrow: true, lanMeta });
+        if (lanMeta && lanMeta.path) {
+          lanState.activeModel = lanMeta;
+          loadNotesFromServer(lanMeta.path);
+        }
+        return true;
+      } catch (err) {
+        showToast(`模型加载失败：${err.message}`);
+        console.error(err);
+        return false;
+      } finally {
+        overlay.classList.remove('show');
+      }
+    }
+
+    // ---------- 车间局域网共用模型库 & 直开 (?model= / ?url=) ----------
+    let lanState = { ready: false, baseUrl: location.origin + location.pathname, allowUpload: false, models: [], activeModel: null };
+
+    async function loadNotesFromServer(relPath) {
+      if (!relPath || !location.protocol.startsWith('http')) return;
+      try {
+        const res = await fetch(`./api/notes?path=${encodeURIComponent(relPath)}`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!data || !data.ok) return;
+        clearPinnedMeasures();
+        clearPins();
+        const ms = Array.isArray(data.measures) ? data.measures : [];
+        ms.forEach(m => {
+          if (!m || !Array.isArray(m.pA) || !Array.isArray(m.pB)) return;
+          createPinnedMeasureObj({
+            id: m.id || (Date.now() + Math.random()),
+            title: m.title || '测距',
+            val: m.val || '',
+            note: m.note || '',
+            actual: m.actual || '',
+            pA: new THREE.Vector3(m.pA[0], m.pA[1], m.pA[2]),
+            pB: new THREE.Vector3(m.pB[0], m.pB[1], m.pB[2])
+          });
+        });
+        renderPinnedList();
+
+        const ps = Array.isArray(data.pins) ? data.pins : [];
+        ps.forEach(p => {
+          if (!p || !Array.isArray(p.local)) return;
+          const part = state.parts.find(x => x.name === p.partName) || state.parts[0];
+          if (!part) return;
+          const local = new THREE.Vector3(p.local[0], p.local[1], p.local[2]);
+          const worldPt = local.clone().applyMatrix4(part.mesh.matrixWorld);
+          const num = state.pins.length + 1;
+          const dot = addDot3D(pinGroup, worldPt, 0xa855f7, 0.017);
+          const labelEl = document.createElement('div');
+          labelEl.className = 'pin-label';
+          labelEl.innerHTML = `<span class="pin-badge">${num}</span><span class="pin-txt"></span>`;
+          labelEl.querySelector('.pin-txt').textContent = p.text || `批注 #${num}`;
+          labelsLayer.appendChild(labelEl);
+          state.pins.push({ id: p.id || (Date.now() + Math.random()), num, part, local, text: p.text || `批注 #${num}`, dot, labelEl });
+        });
+        renderPinList();
+
+        if (ms.length > 0) document.getElementById('measure-panel').classList.add('show');
+        if (ps.length > 0) document.getElementById('pin-panel').classList.add('show');
+        if (ms.length > 0 || ps.length > 0) {
+          showToast(`已同步 ${ms.length} 条尺寸批注 / ${ps.length} 个图钉`);
+        }
+      } catch (e) {
+        console.warn('[NOTES] load failed:', e);
+      }
+    }
+
+    async function saveNotesToServer() {
+      if (!lanState.activeModel || !lanState.activeModel.path) {
+        showToast('请先从局域网模型库打开模型再保存标注');
+        return;
+      }
+      const btn = document.getElementById('btn-save-notes');
+      btn.disabled = true;
+      btn.textContent = '保存中...';
+      try {
+        const payload = {
+          ok: true,
+          updatedAt: new Date().toISOString(),
+          modelName: lanState.activeModel.name || lanState.activeModel.path,
+          measures: state.pinnedMeasures.map(m => ({
+            id: m.id,
+            title: m.title,
+            val: m.val,
+            note: m.note || '',
+            actual: m.actual || '',
+            pA: [m.pA.x, m.pA.y, m.pA.z],
+            pB: [m.pB.x, m.pB.y, m.pB.z]
+          })),
+          pins: state.pins.map(p => ({
+            id: p.id,
+            partName: p.part.name,
+            text: p.text || '',
+            local: [p.local.x, p.local.y, p.local.z]
+          }))
+        };
+        const res = await fetch(`./api/notes?path=${encodeURIComponent(lanState.activeModel.path)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json; charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        const hit = lanState.models.find(x => x.path === lanState.activeModel.path);
+        if (hit) hit.hasNotes = payload.measures.length > 0 || payload.pins.length > 0;
+        showToast(`已保存到服务器（${payload.measures.length} 条尺寸 / ${payload.pins.length} 个图钉）`);
+      } catch (err) {
+        showToast('保存标注失败：' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '保存到服务器';
+      }
+    }
+
+    async function copyRevisionChecklist() {
+      const modelTitle = document.getElementById('info-name').textContent || '未命名模型';
+      const lines = [`【模型尺寸复核与改图清单】${modelTitle}`];
+      state.pinnedMeasures.forEach((m, idx) => {
+        const d = getMeasureDiffInfo(m);
+        let line = `${idx + 1}. [${m.title}] 图纸: ${m.val}`;
+        if (d) line += ` | 实测: ${d.act.toFixed(2)} ${m.unit} | ${d.text}`;
+        if (m.note) line += ` | 备注: ${m.note}`;
+        lines.push(line);
+      });
+      state.pins.forEach((p, idx) => {
+        lines.push(`图钉#${idx + 1} (${p.part.name}): ${p.text}`);
+      });
+      try {
+        await copyTextCompat(lines.join('\n'));
+        showToast('已复制改图清单，可直接粘贴发微信/Excel');
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    document.getElementById('btn-save-notes').onclick = saveNotesToServer;
+    document.getElementById('btn-copy-notes').onclick = copyRevisionChecklist;
+
+    const libModal = document.getElementById('lib-modal');
+    const libListEl = document.getElementById('lib-list');
+    const libStatusEl = document.getElementById('lib-status');
+    const libSearchEl = document.getElementById('lib-search');
+    const libLanUrlEl = document.getElementById('lib-lan-url');
+    const btnLibUpload = document.getElementById('btn-lib-upload');
+    const libUploadInput = document.getElementById('lib-upload-input');
+
+    function setLibStatus(msg, isError = false) {
+      libStatusEl.textContent = msg || '';
+      libStatusEl.classList.toggle('is-error', isError);
+    }
+
+    function renderLibList() {
+      const q = (libSearchEl.value || '').trim().toLowerCase();
+      const filtered = q
+        ? lanState.models.filter(m => m.path.toLowerCase().includes(q) || m.name.toLowerCase().includes(q))
+        : lanState.models;
+      libListEl.innerHTML = '';
+
+      if (filtered.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'lib-empty';
+        empty.textContent = lanState.models.length === 0
+          ? '模型库暂时为空。把 .step / .stp / .iges 文件放入 models 文件夹（或点击上方“上传”），车间手机刷新即可直接选择打开。'
+          : '未找到匹配的模型文件。';
+        libListEl.appendChild(empty);
+        return;
+      }
+
+      filtered.forEach(m => {
+        const row = document.createElement('div');
+        row.className = 'lib-item';
+
+        const main = document.createElement('div');
+        main.className = 'lib-item-main';
+        const nm = document.createElement('div');
+        nm.className = 'lib-item-name';
+        nm.textContent = m.path;
+        nm.title = m.path;
+        if (m.cached) {
+          const badge = document.createElement('span');
+          badge.className = 'lib-badge';
+          badge.textContent = '极速';
+          nm.appendChild(badge);
+        }
+        if (m.hasNotes) {
+          const nBadge = document.createElement('span');
+          nBadge.className = 'lib-badge notes';
+          nBadge.textContent = '有批注';
+          nm.appendChild(nBadge);
+        }
+        const sub = document.createElement('div');
+        sub.className = 'lib-item-sub';
+        sub.textContent = `${formatFileSize(m.size)}  ·  ${m.mtime}` + (m.cached ? '  ·  已预解析' : '  ·  首次解析后自动缓存');
+        main.append(nm, sub);
+
+        const openBtn = document.createElement('button');
+        openBtn.type = 'button';
+        openBtn.className = 'btn btn-sm primary';
+        openBtn.textContent = '打开';
+
+        row.onclick = async () => {
+          libModal.classList.remove('show');
+          await loadStepFromUrl(m.url, m.name, m);
+        };
+
+        row.append(main, openBtn);
+        libListEl.appendChild(row);
+      });
+    }
+
+    async function refreshLanModels() {
+      setLibStatus('正在读取模型列表...');
+      try {
+        const res = await fetch('./api/models', { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        lanState.models = Array.isArray(data.models) ? data.models : [];
+        renderLibList();
+        setLibStatus(`共 ${lanState.models.length} 个共享模型（仅在局域网内传输）`);
+      } catch (err) {
+        setLibStatus('读取模型列表失败：' + err.message, true);
+      }
+    }
+
+    function openLibModal() {
+      if (typeof setMobileMoreOpen === 'function') setMobileMoreOpen(false);
+      if (typeof setMobileDrawer === 'function') setMobileDrawer(false);
+      hideQuickBar();
+      libModal.classList.add('show');
+      refreshLanModels();
+    }
+
+    async function probeLanLibrary() {
+      if (!location.protocol.startsWith('http')) return false;
+      try {
+        const res = await fetch('./api/info', { cache: 'no-store' });
+        if (!res.ok) return false;
+        const info = await res.json();
+        if (!info || !info.ok) return false;
+        lanState.ready = true;
+        lanState.allowUpload = !!info.allowUpload;
+        const hostIsLocal = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+        const ip = (hostIsLocal && Array.isArray(info.lanIps) && info.lanIps.length > 0) ? info.lanIps[0] : location.hostname;
+        const portPart = location.port ? ':' + location.port : (info.port ? ':' + info.port : '');
+        lanState.baseUrl = `${location.protocol}//${ip}${portPart}${location.pathname}`;
+        libLanUrlEl.textContent = lanState.baseUrl;
+        libLanUrlEl.title = lanState.baseUrl;
+        btnLibUpload.style.display = lanState.allowUpload ? '' : 'none';
+        document.body.classList.add('lan-ready');
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    document.getElementById('btn-library').onclick = openLibModal;
+    document.getElementById('btn-mtb-library').onclick = openLibModal;
+    document.getElementById('btn-lib-close').onclick = () => libModal.classList.remove('show');
+    document.getElementById('btn-lib-refresh').onclick = refreshLanModels;
+    libSearchEl.oninput = renderLibList;
+    document.getElementById('btn-lib-copy-url').onclick = async () => {
+      try { await copyTextCompat(lanState.baseUrl); showToast('已复制内网访问地址'); }
+      catch (err) { showToast(err.message); }
+    };
+    btnLibUpload.onclick = () => libUploadInput.click();
+    libUploadInput.onchange = async e => {
+      const f = e.target.files[0];
+      e.target.value = '';
+      if (!f) return;
+      setLibStatus(`正在上传 ${f.name} (${formatFileSize(f.size)}) ...`);
+      btnLibUpload.disabled = true;
+      try {
+        const res = await fetch(`./api/upload?name=${encodeURIComponent(f.name)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/octet-stream' },
+          body: f
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        showToast(`已上传至共享模型库：${data.name || f.name}`);
+        await refreshLanModels();
+      } catch (err) {
+        setLibStatus('上传失败：' + err.message, true);
+      } finally {
+        btnLibUpload.disabled = false;
+      }
+    };
+
+    // 启动初始化：内网模式默认直接打开共用模型库列表；支持 ?model= / ?url= 直开
+    (async function startupLoad() {
+      animate();
+      const params = new URLSearchParams(window.location.search);
+      const modelParam = params.get('model');
+      const urlParam = params.get('url');
+      const fromClip = params.get('from') === 'clip';
+
+      if (modelParam) {
+        probeLanLibrary();
+        const safeRel = modelParam.replace(/^[/\\]+/, '').split('/').filter(s => s && s !== '..' && s !== '.').map(encodeURIComponent).join('/');
+        const dispName = params.get('name') || modelParam.split('/').pop() || 'model.step';
+        const ok = safeRel ? await loadStepFromUrl(`./models/${safeRel}`, dispName) : false;
+        if (!ok) loadDemoAssembly();
+      } else if (urlParam) {
+        probeLanLibrary();
+        const rawName = params.get('name') || decodeURIComponent((urlParam.split('?')[0].split('/').pop() || 'model.step'));
+        const ok = await loadStepFromUrl(urlParam, rawName);
+        if (!ok) loadDemoAssembly();
+      } else {
+        loadDemoAssembly();
+        const lanOk = await probeLanLibrary();
+        if (lanOk && !fromClip) {
+          openLibModal();
+        }
+      }
+    })();
   </script>
 </body>
 </html>
