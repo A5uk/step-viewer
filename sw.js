@@ -1,4 +1,4 @@
-const CACHE_NAME = 'step-viewer-pwa-v13';
+const CACHE_NAME = 'step-viewer-pwa-v14';
 const ASSETS = [
   './',
   './index.html',

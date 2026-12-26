@@ -340,6 +340,16 @@
     .explode-bar.show { display: flex; }
     .explode-bar input[type="range"] { width: 150px; }
     .explode-val { font-family: ui-monospace, Consolas, monospace; font-size: 12px; width: 38px; text-align: right; color: #93c5fd; }
+    .rotate-bar .rot-axes { display: inline-flex; gap: 3px; }
+    .rotate-bar .rot-axes .btn { min-width: 28px; padding: 0 7px; justify-content: center; }
+    .rotate-bar .rot-axes .btn.has-rot::after {
+      content: ''; width: 4px; height: 4px; border-radius: 50%;
+      background: var(--gold); margin-left: 3px; flex-shrink: 0;
+    }
+    .rotate-bar .explode-val { width: 42px; }
+    .rotate-bar { flex-wrap: wrap; justify-content: center; max-width: min(94vw, 580px); row-gap: 5px; }
+    .rotate-bar .rot-flip, .rotate-bar .rot-fine { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; justify-content: center; }
+    .rotate-bar .rot-sep { width: 1px; align-self: stretch; background: var(--border); margin: 2px 1px; }
 
     /* Floating Labels */
     #labels-layer { position: fixed; inset: 0; pointer-events: none; z-index: 15; overflow: hidden; }
@@ -594,6 +604,7 @@
       .toolbar #btn-measure,
       .toolbar #btn-section,
       .toolbar #btn-explode,
+      .toolbar #btn-rotate,
       .toolbar .tb-sep { display: none; }
       :where(.toolbar) .btn { background: rgba(255,255,255,0.05); border-color: var(--border); }
       .toolbar .btn { height: 32px; padding: 0 10px; font-size: 12px; }
@@ -714,6 +725,8 @@
         justify-content: space-between;
       }
       .explode-bar input[type="range"] { width: auto; flex: 1; min-width: 60px; }
+      .rotate-bar { flex-wrap: wrap; row-gap: 5px; }
+      .rotate-bar input[type="range"] { flex: 1 1 110px; }
 
       /* Quick Bar & Modal */
       .quick-bar { max-width: calc(100vw - 16px); min-width: 190px; }
@@ -765,6 +778,11 @@
       <rect x="7.5" y="7.5" width="5" height="5" rx="0.8"/>
       <path d="M10 2.5v3M10 14.5v3M2.5 10h3M14.5 10h3"/>
       <path d="M8.3 4.2L10 2.5l1.7 1.7M8.3 15.8L10 17.5l1.7-1.7M4.2 8.3L2.5 10l1.7 1.7M15.8 8.3L17.5 10l-1.7 1.7"/>
+    </symbol>
+    <symbol id="i-rotate" viewBox="0 0 20 20">
+      <path d="M10 2.5v15" stroke-dasharray="2 2" opacity="0.5"/>
+      <path d="M16.2 9.4c0 2.1-2.8 3.7-6.2 3.7s-6.2-1.6-6.2-3.7c0-1.5 1.4-2.8 3.4-3.4"/>
+      <path d="M14.1 7.2l2.1 2.2-2.6 1.5"/>
     </symbol>
     <symbol id="i-section" viewBox="0 0 20 20">
       <path d="M10 2.3v15.4" stroke-dasharray="2.4 2.2"/>
@@ -931,6 +949,9 @@
     <button class="mbb-btn" id="btn-mbb-explode" type="button">
       <svg class="i" aria-hidden="true"><use href="#i-explode"/></svg><span>爆炸</span>
     </button>
+    <button class="mbb-btn" id="btn-mbb-rotate" type="button">
+      <svg class="i" aria-hidden="true"><use href="#i-rotate"/></svg><span>旋转</span>
+    </button>
     <button class="mbb-btn" id="btn-mbb-tree" type="button">
       <svg class="i" aria-hidden="true"><use href="#i-cube"/></svg><span>零件树</span>
     </button>
@@ -980,6 +1001,7 @@
     <div class="tb-sep"></div>
 
     <button class="btn" id="btn-explode" title="爆炸视图"><svg class="i" aria-hidden="true"><use href="#i-explode"/></svg><span class="lbl">爆炸</span></button>
+    <button class="btn" id="btn-rotate" title="模型整体旋转 (绕中心轴)"><svg class="i" aria-hidden="true"><use href="#i-rotate"/></svg><span class="lbl">旋转</span></button>
     <button class="btn" id="btn-section" title="剖面视图 (X/Y/Z 实时剖切)"><svg class="i" aria-hidden="true"><use href="#i-section"/></svg><span class="lbl">剖面</span></button>
     <button class="btn" id="btn-measure" title="CAD 智能测量 (快捷键 M)"><svg class="i" aria-hidden="true"><use href="#i-measure"/></svg><span class="lbl">智能测量</span></button>
     <button class="btn" id="btn-pin" title="3D 批注图钉 (快捷键 P)"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg><span class="lbl">批注</span></button>
@@ -1146,6 +1168,31 @@
     <button class="btn btn-sm" id="btn-explode-reset">复原</button>
   </div>
 
+  <!-- 底部居中：模型整体旋转控制条 -->
+  <div class="explode-bar rotate-bar" id="rotate-bar">
+    <div class="rot-flip" role="group" aria-label="翻转翻正">
+      <button class="btn btn-sm primary" type="button" id="btn-flip-updown" title="模型上下颠倒时一键翻正 (绕 X 轴 180°)">上下翻正</button>
+      <button class="btn btn-sm" type="button" data-flip-axis="x" data-flip-deg="90" title="绕 X 轴翻转 90°">X 90°</button>
+      <button class="btn btn-sm" type="button" data-flip-axis="y" data-flip-deg="90" title="绕 Y 轴翻转 90°">Y 90°</button>
+      <button class="btn btn-sm" type="button" data-flip-axis="z" data-flip-deg="90" title="绕 Z 轴翻转 90°">Z 90°</button>
+      <button class="btn btn-sm" type="button" data-flip-axis="x" data-flip-deg="180" title="绕 X 轴翻转 180°">X 180°</button>
+      <button class="btn btn-sm" type="button" data-flip-axis="z" data-flip-deg="180" title="绕 Z 轴翻转 180° (上下翻正的另一种朝向)">Z 180°</button>
+      <button class="btn btn-sm" type="button" id="btn-rot-reset" title="清除全部旋转">复原</button>
+    </div>
+    <div class="rot-sep" aria-hidden="true"></div>
+    <div class="rot-fine" role="group" aria-label="角度微调">
+      <div class="rot-axes" role="group" aria-label="旋转轴">
+        <button class="btn btn-sm active" type="button" data-rot-axis="y" title="绕 Y 轴旋转 (竖直轴)">Y</button>
+        <button class="btn btn-sm" type="button" data-rot-axis="x" title="绕 X 轴旋转">X</button>
+        <button class="btn btn-sm" type="button" data-rot-axis="z" title="绕 Z 轴旋转">Z</button>
+      </div>
+      <input type="range" id="rng-rotate" min="-180" max="180" step="1" value="0" aria-label="旋转角度" />
+      <span class="explode-val" id="lbl-rotate">0°</span>
+      <button class="btn btn-sm" type="button" id="btn-rot-minus90">-90°</button>
+      <button class="btn btn-sm" type="button" id="btn-rot-plus90">+90°</button>
+    </div>
+  </div>
+
   <!-- 截图设置弹窗 -->
   <div class="modal-backdrop" id="shot-modal">
     <div class="modal-card">
@@ -1277,6 +1324,35 @@
       toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2000);
     }
 
+    // ---------- 局域网写入令牌 (?token= → localStorage → X-Step-Token) ----------
+    const LAN_TOKEN_KEY = 'step_viewer_lan_token';
+    function initLanToken() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const urlTok = params.get('token');
+        if (urlTok !== null) {
+          const trimmed = urlTok.trim();
+          if (trimmed) localStorage.setItem(LAN_TOKEN_KEY, trimmed);
+          else localStorage.removeItem(LAN_TOKEN_KEY);
+          try {
+            const u = new URL(window.location.href);
+            u.searchParams.delete('token');
+            history.replaceState(null, '', u.toString());
+          } catch {}
+          return trimmed;
+        }
+        return (localStorage.getItem(LAN_TOKEN_KEY) || '').trim();
+      } catch {
+        return '';
+      }
+    }
+    const lanToken = initLanToken();
+    function lanWriteHeaders(baseHeaders = {}) {
+      const h = Object.assign({}, baseHeaders);
+      if (lanToken) h['X-Step-Token'] = lanToken;
+      return h;
+    }
+
     // ---------- 偏好记忆 ----------
     const PREF_KEY = 'step_viewer_prefs_v4';
     function loadPrefs() {
@@ -1317,6 +1393,7 @@
       cameraType: saved.cameraType || 'perspective',
       explodeFactor: 0,
       explodeMode: 'radial',
+      modelRotation: { axis: 'y', x: 0, y: 0, z: 0 },
       section: { enabled: false, axis: 'x', percent: 50, flip: false, showHelper: true },
       measuring: false,
       measureFilter: 'smart',
@@ -1432,8 +1509,10 @@
     axesHelper.visible = state.showAxes;
     scene.add(axesHelper);
 
+    const modelPivot = new THREE.Group();
+    scene.add(modelPivot);
     const modelRoot = new THREE.Group();
-    scene.add(modelRoot);
+    modelPivot.add(modelRoot);
 
     // ---------- 剖面视图 ----------
     const clipPlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0);
@@ -1489,10 +1568,24 @@
     // ---------- 高亮与辅助对象组 ----------
     const swActiveGroup = new THREE.Group();
     scene.add(swActiveGroup);
+    const swPinnedPivot = new THREE.Group();
+    scene.add(swPinnedPivot);
     const swPinnedGroup = new THREE.Group();
-    scene.add(swPinnedGroup);
+    swPinnedPivot.add(swPinnedGroup);
     const pinGroup = new THREE.Group();
     scene.add(pinGroup);
+
+    const _rotInvQuat = new THREE.Quaternion();
+    function modelRestToWorld(v, target = new THREE.Vector3()) {
+      return target.copy(v).sub(state.modelCenter).applyQuaternion(modelPivot.quaternion).add(modelPivot.position);
+    }
+    function modelWorldToRest(v, target = new THREE.Vector3()) {
+      _rotInvQuat.copy(modelPivot.quaternion).invert();
+      return target.copy(v).sub(modelPivot.position).applyQuaternion(_rotInvQuat).add(state.modelCenter);
+    }
+    function getPinnedMeasureMidWorld(m) {
+      return modelRestToWorld(new THREE.Vector3().addVectors(m.pA, m.pB).multiplyScalar(0.5));
+    }
 
     const hoverHighlightMat = new THREE.MeshBasicMaterial({
       color: 0xf59e0b, transparent: true, opacity: 0.35, side: THREE.DoubleSide,
@@ -1904,6 +1997,25 @@
       state.explodeFactor = 0;
       document.getElementById('rng-explode').value = 0;
       document.getElementById('lbl-explode').textContent = '0%';
+      state.modelRotation.axis = 'y';
+      state.modelRotation.x = 0;
+      state.modelRotation.y = 0;
+      state.modelRotation.z = 0;
+      modelPivot.position.set(0, 0, 0);
+      modelPivot.rotation.set(0, 0, 0);
+      modelPivot.scale.set(1, 1, 1);
+      modelRoot.position.set(0, 0, 0);
+      modelRoot.rotation.set(0, 0, 0);
+      modelRoot.scale.set(1, 1, 1);
+      swPinnedPivot.position.set(0, 0, 0);
+      swPinnedPivot.rotation.set(0, 0, 0);
+      swPinnedPivot.scale.set(1, 1, 1);
+      swPinnedGroup.position.set(0, 0, 0);
+      if (typeof syncRotateUI === 'function') syncRotateUI();
+      if (typeof lastHoverKey !== 'undefined') lastHoverKey = '';
+      hoverFaceMesh.visible = false;
+      hoverSphere.visible = false;
+      hoverBadge.style.display = 'none';
 
       for (const part of state.parts) {
         part.mesh.geometry.dispose(); part.mesh.material.dispose();
@@ -1970,6 +2082,15 @@
       const sphere = new THREE.Sphere();
       worldBox.getBoundingSphere(sphere);
       state.modelRadius = Math.max(sphere.radius, 1);
+
+      // 让 modelPivot 位于模型中心，确保绕 X/Y/Z 均围绕自身中心旋转而非世界原点
+      modelPivot.position.copy(state.modelCenter);
+      modelRoot.position.sub(state.modelCenter);
+      modelPivot.updateMatrixWorld(true);
+      swPinnedPivot.position.copy(state.modelCenter);
+      swPinnedPivot.quaternion.copy(modelPivot.quaternion);
+      swPinnedGroup.position.copy(state.modelCenter).negate();
+      swPinnedPivot.updateMatrixWorld(true);
 
       state.parts.forEach((p, idx) => {
         const pb = new THREE.Box3().setFromObject(p.mesh);
@@ -2299,7 +2420,7 @@
               const cacheBytes = encodeModelCache(file.name, rawParts);
               const r = await fetch(`./api/cache?path=${encodeURIComponent(meta.path)}&mtime=${meta.mtimeMs || 0}`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/octet-stream' },
+                headers: lanWriteHeaders({ 'Content-Type': 'application/octet-stream' }),
                 body: cacheBytes
               });
               if (r.ok) {
@@ -2413,6 +2534,51 @@
       }
       if (state.swSel.length > 0) evaluateSwMeasurement();
       updateAllPins();
+    }
+
+    // ---------- 模型整体旋转（绕模型自身中心轴） ----------
+    function syncRotateUI() {
+      const rot = state.modelRotation;
+      const deg = rot[rot.axis] || 0;
+      const rng = document.getElementById('rng-rotate');
+      const lbl = document.getElementById('lbl-rotate');
+      if (rng) rng.value = deg;
+      if (lbl) lbl.textContent = `${deg}°`;
+      document.querySelectorAll('[data-rot-axis]').forEach(btn => {
+        const ax = btn.dataset.rotAxis;
+        btn.classList.toggle('active', ax === rot.axis);
+        btn.classList.toggle('has-rot', (rot[ax] || 0) !== 0);
+        btn.title = `绕 ${ax.toUpperCase()} 轴旋转 (当前 ${rot[ax] || 0}°)`;
+      });
+    }
+
+    function applyModelRotation(reseat = false) {
+      const rot = state.modelRotation;
+      modelPivot.rotation.set(
+        THREE.MathUtils.degToRad(rot.x),
+        THREE.MathUtils.degToRad(rot.y),
+        THREE.MathUtils.degToRad(rot.z)
+      );
+      modelPivot.position.copy(state.modelCenter);
+      modelPivot.updateMatrixWorld(true);
+      if (reseat && state.parts.length) {
+        // 翻转后把模型底面落回地面 (y=0)，避免 90° 翻转后悬空或沉入地面
+        const bb = new THREE.Box3().setFromObject(modelPivot);
+        if (isFinite(bb.min.y)) modelPivot.position.y -= bb.min.y;
+        modelPivot.updateMatrixWorld(true);
+      }
+      swPinnedPivot.position.copy(modelPivot.position);
+      swPinnedPivot.quaternion.copy(modelPivot.quaternion);
+      swPinnedGroup.position.copy(state.modelCenter).negate();
+      swPinnedPivot.updateMatrixWorld(true);
+      hideQuickBar();
+      lastHoverKey = '';
+      hoverFaceMesh.visible = false;
+      hoverSphere.visible = false;
+      hoverBadge.style.display = 'none';
+      if (state.swSel.length > 0) evaluateSwMeasurement();
+      updateAllPins();
+      syncRotateUI();
     }
 
     // ---------- 拾取与 CAD 智能测量 ----------
@@ -2541,18 +2707,34 @@
         '<div class="sw-res-label">提示：点水平面直读距地面高度；点圆孔看 Ø 直径；点两面看间距或夹角。</div>';
     }
 
+    function fillSwSlot(el, ent, tagClass, tagLabel, emptyText, filledClass, filledTitle) {
+      el.className = ent ? `sw-slot ${filledClass}` : 'sw-slot';
+      el.title = ent ? filledTitle : '';
+      el.textContent = '';
+      const tag = document.createElement('span');
+      tag.className = `sw-slot-tag ${tagClass}`;
+      tag.textContent = tagLabel;
+      const txt = document.createElement('span');
+      if (ent) {
+        const t = String(entityTitle(ent));
+        txt.className = 'sw-slot-text';
+        txt.title = t;
+        txt.textContent = t;
+        const rm = document.createElement('span');
+        rm.className = 'sw-slot-rm';
+        rm.textContent = '×';
+        el.append(tag, txt, rm);
+      } else {
+        txt.className = 'sw-slot-text sw-slot-empty';
+        txt.textContent = emptyText;
+        el.append(tag, txt);
+      }
+    }
+
     function renderSwSlots() {
       const s1 = document.getElementById('sw-slot-1'), s2 = document.getElementById('sw-slot-2');
-      s1.className = state.swSel[0] ? 'sw-slot filled-1' : 'sw-slot';
-      s1.title = state.swSel[0] ? '点击移除项 1' : '';
-      s1.innerHTML = state.swSel[0]
-        ? `<span class="sw-slot-tag t1">项 1</span><span class="sw-slot-text" title="${entityTitle(state.swSel[0])}">${entityTitle(state.swSel[0])}</span><span class="sw-slot-rm">×</span>`
-        : `<span class="sw-slot-tag t1">项 1</span><span class="sw-slot-text sw-slot-empty">点选面 / 孔...</span>`;
-      s2.className = state.swSel[1] ? 'sw-slot filled-2' : 'sw-slot';
-      s2.title = state.swSel[1] ? '点击移除项 2' : '';
-      s2.innerHTML = state.swSel[1]
-        ? `<span class="sw-slot-tag t2">项 2</span><span class="sw-slot-text" title="${entityTitle(state.swSel[1])}">${entityTitle(state.swSel[1])}</span><span class="sw-slot-rm">×</span>`
-        : `<span class="sw-slot-tag t2">项 2</span><span class="sw-slot-text sw-slot-empty">再点测间距 / 孔距</span>`;
+      fillSwSlot(s1, state.swSel[0], 't1', '项 1', '点选面 / 孔...', 'filled-1', '点击移除项 1');
+      fillSwSlot(s2, state.swSel[1], 't2', '项 2', '再点测间距 / 孔距', 'filled-2', '点击移除项 2');
     }
 
     // 点选已填槽位可单独移除该项，避免手机端误点重选两项
@@ -2789,7 +2971,8 @@
       createPinnedMeasureObj({
         id: Date.now() + Math.random(),
         title, val, note: '', actual: '',
-        pA: pA.clone(), pB: pB.clone()
+        pA: modelWorldToRest(pA),
+        pB: modelWorldToRest(pB)
       });
       renderPinnedList(); clearSwSelection();
     }
@@ -2804,22 +2987,43 @@
     function renderPinnedList() {
       const list = document.getElementById('measure-history');
       list.style.display = state.pinnedMeasures.length ? 'flex' : 'none';
-      list.innerHTML = '';
+      list.textContent = '';
       state.pinnedMeasures.forEach((m, idx) => {
         const div = document.createElement('div');
         div.className = 'list-item';
-        const diffInfo = getMeasureDiffInfo(m);
-        div.innerHTML = `
-          <div class="item-top"><span style="color:#60a5fa;font-weight:700">#${idx+1} ${m.title}: ${m.val}</span><button class="item-del" title="删除">${svgIcon('i-close')}</button></div>
-          <div class="m-actual-row">
-            <span class="m-actual-lbl">实测</span>
-            <input type="text" inputmode="decimal" class="m-actual-input" placeholder="现场实测 (${m.unit})" />
-            <span class="m-diff-chip" style="display:none"></span>
-          </div>
-          <input type="text" class="pin-note-input" placeholder="改图备注（如：实际板厚偏大，需改 123.5）" />`;
-        const actInp = div.querySelector('.m-actual-input');
-        const diffEl = div.querySelector('.m-diff-chip');
-        const noteInp = div.querySelector('.pin-note-input');
+        const top = document.createElement('div');
+        top.className = 'item-top';
+        const titleSpan = document.createElement('span');
+        titleSpan.style.color = '#60a5fa';
+        titleSpan.style.fontWeight = '700';
+        titleSpan.textContent = `#${idx + 1} ${m.title}: ${m.val}`;
+        const delBtn = document.createElement('button');
+        delBtn.className = 'item-del';
+        delBtn.title = '删除';
+        delBtn.innerHTML = svgIcon('i-close');
+        top.append(titleSpan, delBtn);
+
+        const actRow = document.createElement('div');
+        actRow.className = 'm-actual-row';
+        const actLbl = document.createElement('span');
+        actLbl.className = 'm-actual-lbl';
+        actLbl.textContent = '实测';
+        const actInp = document.createElement('input');
+        actInp.type = 'text';
+        actInp.inputMode = 'decimal';
+        actInp.className = 'm-actual-input';
+        actInp.placeholder = `现场实测 (${m.unit})`;
+        const diffEl = document.createElement('span');
+        diffEl.className = 'm-diff-chip';
+        diffEl.style.display = 'none';
+        actRow.append(actLbl, actInp, diffEl);
+
+        const noteInp = document.createElement('input');
+        noteInp.type = 'text';
+        noteInp.className = 'pin-note-input';
+        noteInp.placeholder = '改图备注（如：实际板厚偏大，需改 123.5）';
+
+        div.append(top, actRow, noteInp);
         actInp.value = m.actual || '';
         noteInp.value = m.note || '';
 
@@ -2882,14 +3086,29 @@
     }
 
     function renderPinList() {
-      const list = document.getElementById('pin-list'); list.innerHTML = '';
+      const list = document.getElementById('pin-list'); list.textContent = '';
       state.pins.forEach((p, idx) => {
         p.num = idx + 1; p.labelEl.querySelector('.pin-badge').textContent = p.num;
         const div = document.createElement('div'); div.className = 'list-item';
-        div.innerHTML = `<div class="item-top"><span style="color:#d8b4fe;font-weight:700">#${p.num} · ${p.part.name}</span><button class="item-del" title="删除">${svgIcon('i-close')}</button></div><input type="text" class="pin-note-input" value="" />`;
-        const inp = div.querySelector('.pin-note-input'); inp.value = p.text;
+        const top = document.createElement('div'); top.className = 'item-top';
+        const nameSpan = document.createElement('span');
+        nameSpan.style.color = '#d8b4fe';
+        nameSpan.style.fontWeight = '700';
+        const partName = String((p.part && p.part.name) || '');
+        nameSpan.textContent = `#${p.num} · ${partName}`;
+        nameSpan.title = partName;
+        const delBtn = document.createElement('button');
+        delBtn.className = 'item-del';
+        delBtn.title = '删除';
+        delBtn.innerHTML = svgIcon('i-close');
+        top.append(nameSpan, delBtn);
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.className = 'pin-note-input';
+        inp.value = p.text;
+        div.append(top, inp);
         inp.addEventListener('input', e => { p.text = e.target.value; p.labelEl.querySelector('.pin-txt').textContent = p.text; });
-        div.querySelector('.item-del').onclick = () => {
+        delBtn.onclick = () => {
           pinGroup.remove(p.dot); p.dot.geometry.dispose(); p.dot.material.dispose(); p.labelEl.remove();
           state.pins = state.pins.filter(x => x.id !== p.id); renderPinList();
         };
@@ -3093,7 +3312,7 @@
           if (scr.visible) drawPill(scr.x, scr.y, activeSwLabel.textContent, 'rgba(20,24,34,0.95)', '#f59e0b', '#fef08a');
         }
         for (const m of state.pinnedMeasures) {
-          const scr = projectToScreen(m.pA.clone().add(m.pB).multiplyScalar(0.5));
+          const scr = projectToScreen(getPinnedMeasureMidWorld(m));
           if (!scr.visible) continue;
           const diffInfo = getMeasureDiffInfo(m);
           const lbl = formatPinnedMeasureLabel(m);
@@ -3142,6 +3361,10 @@
     document.getElementById('btn-explode').onclick = () => {
       const bar = document.getElementById('explode-bar');
       const show = !bar.classList.contains('show');
+      if (show) {
+        document.getElementById('rotate-bar').classList.remove('show');
+        document.getElementById('btn-rotate').classList.remove('active');
+      }
       bar.classList.toggle('show', show); document.getElementById('btn-explode').classList.toggle('active', show);
       if (typeof syncMobileNav === 'function') syncMobileNav();
     };
@@ -3149,6 +3372,51 @@
     document.getElementById('rng-explode').oninput = e => { state.explodeFactor = Number(e.target.value); document.getElementById('lbl-explode').textContent = state.explodeFactor + '%'; applyExplode(); };
     document.getElementById('btn-explode-60').onclick = () => { state.explodeFactor = 60; document.getElementById('rng-explode').value = 60; document.getElementById('lbl-explode').textContent = '60%'; applyExplode(); };
     document.getElementById('btn-explode-reset').onclick = () => { state.explodeFactor = 0; document.getElementById('rng-explode').value = 0; document.getElementById('lbl-explode').textContent = '0%'; applyExplode(); };
+
+    document.getElementById('btn-rotate').onclick = () => {
+      const bar = document.getElementById('rotate-bar');
+      const show = !bar.classList.contains('show');
+      if (show) {
+        document.getElementById('explode-bar').classList.remove('show');
+        document.getElementById('btn-explode').classList.remove('active');
+      }
+      bar.classList.toggle('show', show); document.getElementById('btn-rotate').classList.toggle('active', show);
+      syncRotateUI();
+      if (typeof syncMobileNav === 'function') syncMobileNav();
+    };
+    document.querySelectorAll('[data-rot-axis]').forEach(btn => {
+      btn.onclick = () => {
+        state.modelRotation.axis = btn.dataset.rotAxis;
+        syncRotateUI();
+      };
+    });
+    document.getElementById('rng-rotate').oninput = e => {
+      state.modelRotation[state.modelRotation.axis] = Math.max(-180, Math.min(180, Number(e.target.value) || 0));
+      applyModelRotation();
+    };
+    function stepModelRotation(delta, axis) {
+      const ax = axis || state.modelRotation.axis;
+      state.modelRotation.axis = ax;
+      let next = (state.modelRotation[ax] || 0) + delta;
+      while (next > 180) next -= 360;
+      while (next < -180) next += 360;
+      state.modelRotation[ax] = next;
+      applyModelRotation(true);
+    }
+    document.getElementById('btn-rot-minus90').onclick = () => stepModelRotation(-90);
+    document.getElementById('btn-rot-plus90').onclick = () => stepModelRotation(90);
+    // 翻正优先：上下颠倒一键绕 X 轴 180° 转正；各轴 90°/180° 翻转按钮
+    document.getElementById('btn-flip-updown').onclick = () => stepModelRotation(180, 'x');
+    document.querySelectorAll('[data-flip-axis]').forEach(btn => {
+      btn.onclick = () => stepModelRotation(Number(btn.dataset.flipDeg) || 90, btn.dataset.flipAxis);
+    });
+    document.getElementById('rng-rotate').onchange = () => applyModelRotation(true);
+    document.getElementById('btn-rot-reset').onclick = () => {
+      state.modelRotation.x = 0;
+      state.modelRotation.y = 0;
+      state.modelRotation.z = 0;
+      applyModelRotation(true);
+    };
 
     document.getElementById('btn-section').onclick = () => {
       state.section.enabled = !state.section.enabled;
@@ -3251,7 +3519,7 @@
       }
 
       for (const m of state.pinnedMeasures) {
-        const scr = projectToScreen(m.pA.clone().add(m.pB).multiplyScalar(0.5));
+        const scr = projectToScreen(getPinnedMeasureMidWorld(m));
         if (scr.visible) {
           m.labelEl.style.display = 'block';
           m.labelEl.style.left = scr.x + 'px';
@@ -3280,6 +3548,7 @@
     const btnMbbMeasure = document.getElementById('btn-mbb-measure');
     const btnMbbSection = document.getElementById('btn-mbb-section');
     const btnMbbExplode = document.getElementById('btn-mbb-explode');
+    const btnMbbRotate = document.getElementById('btn-mbb-rotate');
     const btnMbbTree = document.getElementById('btn-mbb-tree');
 
     function setMobileMoreOpen(open) {
@@ -3292,6 +3561,7 @@
       btnMbbMeasure.classList.toggle('active', state.measuring);
       btnMbbSection.classList.toggle('active', state.section.enabled);
       btnMbbExplode.classList.toggle('active', document.getElementById('explode-bar').classList.contains('show'));
+      btnMbbRotate.classList.toggle('active', document.getElementById('rotate-bar').classList.contains('show'));
       btnMbbTree.classList.toggle('active', sidePanelEl.classList.contains('mobile-open'));
     }
 
@@ -3313,6 +3583,7 @@
     btnMbbMeasure.onclick = () => { setMobileMoreOpen(false); document.getElementById('btn-measure').click(); };
     btnMbbSection.onclick = () => { setMobileMoreOpen(false); document.getElementById('btn-section').click(); };
     btnMbbExplode.onclick = () => { setMobileMoreOpen(false); document.getElementById('btn-explode').click(); };
+    btnMbbRotate.onclick = () => { setMobileMoreOpen(false); document.getElementById('btn-rotate').click(); };
     btnMbbTree.onclick = () => { setMobileMoreOpen(false); setMobileDrawer(!sidePanelEl.classList.contains('mobile-open')); };
     document.getElementById('btn-mbb-reset').onclick = () => { setMobileMoreOpen(false); fitCamera('iso'); };
 
@@ -3336,7 +3607,7 @@
     }
 
     // 在小屏切换测量/剖面/批注时自动收起抽屉，避免遮挡
-    ['btn-measure', 'btn-section', 'btn-pin', 'btn-explode'].forEach(id => {
+    ['btn-measure', 'btn-section', 'btn-pin', 'btn-explode', 'btn-rotate'].forEach(id => {
       document.getElementById(id).addEventListener('click', () => {
         if (window.innerWidth <= 820) setMobileDrawer(false);
       });
@@ -3587,36 +3858,40 @@
         if (!data || !data.ok) return;
         clearPinnedMeasures();
         clearPins();
-        const ms = Array.isArray(data.measures) ? data.measures : [];
+        const clampStr = (v, maxLen = 500, fallback = '') => (v === undefined || v === null) ? fallback : String(v).slice(0, maxLen);
+        const isVec3 = (arr) => Array.isArray(arr) && arr.length === 3 && arr.every(n => typeof n === 'number' && Number.isFinite(n));
+        const ms = (Array.isArray(data.measures) ? data.measures : []).slice(0, 200);
         ms.forEach(m => {
-          if (!m || !Array.isArray(m.pA) || !Array.isArray(m.pB)) return;
+          if (!m || !isVec3(m.pA) || !isVec3(m.pB)) return;
           createPinnedMeasureObj({
             id: m.id || (Date.now() + Math.random()),
-            title: m.title || '测距',
-            val: m.val || '',
-            note: m.note || '',
-            actual: m.actual || '',
+            title: clampStr(m.title, 500, '测距') || '测距',
+            val: clampStr(m.val, 500, ''),
+            note: clampStr(m.note, 500, ''),
+            actual: clampStr(m.actual, 500, ''),
             pA: new THREE.Vector3(m.pA[0], m.pA[1], m.pA[2]),
             pB: new THREE.Vector3(m.pB[0], m.pB[1], m.pB[2])
           });
         });
         renderPinnedList();
 
-        const ps = Array.isArray(data.pins) ? data.pins : [];
+        const ps = (Array.isArray(data.pins) ? data.pins : []).slice(0, 200);
         ps.forEach(p => {
-          if (!p || !Array.isArray(p.local)) return;
-          const part = state.parts.find(x => x.name === p.partName) || state.parts[0];
+          if (!p || !isVec3(p.local)) return;
+          const safePartName = clampStr(p.partName, 500, '');
+          const part = state.parts.find(x => x.name === safePartName) || state.parts[0];
           if (!part) return;
           const local = new THREE.Vector3(p.local[0], p.local[1], p.local[2]);
           const worldPt = local.clone().applyMatrix4(part.mesh.matrixWorld);
           const num = state.pins.length + 1;
+          const pinText = clampStr(p.text, 500, `批注 #${num}`) || `批注 #${num}`;
           const dot = addDot3D(pinGroup, worldPt, 0xa855f7, 0.017);
           const labelEl = document.createElement('div');
           labelEl.className = 'pin-label';
           labelEl.innerHTML = `<span class="pin-badge">${num}</span><span class="pin-txt"></span>`;
-          labelEl.querySelector('.pin-txt').textContent = p.text || `批注 #${num}`;
+          labelEl.querySelector('.pin-txt').textContent = pinText;
           labelsLayer.appendChild(labelEl);
-          state.pins.push({ id: p.id || (Date.now() + Math.random()), num, part, local, text: p.text || `批注 #${num}`, dot, labelEl });
+          state.pins.push({ id: p.id || (Date.now() + Math.random()), num, part, local, text: pinText, dot, labelEl });
         });
         renderPinList();
 
@@ -3661,7 +3936,7 @@
         };
         const res = await fetch(`./api/notes?path=${encodeURIComponent(lanState.activeModel.path)}`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json; charset=utf-8' },
+          headers: lanWriteHeaders({ 'Content-Type': 'application/json; charset=utf-8' }),
           body: JSON.stringify(payload)
         });
         const data = await res.json().catch(() => ({}));
@@ -3837,7 +4112,7 @@
       try {
         const res = await fetch(`./api/upload?name=${encodeURIComponent(f.name)}`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/octet-stream' },
+          headers: lanWriteHeaders({ 'Content-Type': 'application/octet-stream' }),
           body: f
         });
         const data = await res.json().catch(() => ({}));
