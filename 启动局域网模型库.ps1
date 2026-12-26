@@ -76,6 +76,7 @@ public class StepLanServer
         "index.html",
         "sw.js",
         "manifest.json",
+        "egg-data.js",
         "libs/three.module.js",
         "libs/OrbitControls.js",
         "libs/occt-import-js.js",

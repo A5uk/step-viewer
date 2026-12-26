@@ -1286,6 +1286,7 @@
   </div>
 
   <!-- __INLINE_LIBS_PLACEHOLDER__ -->
+  <!-- __EGG_DATA_START__ --><script src="./egg-data.js" onerror="window.__EGG_LOAD_ERR=true"></script><!-- __EGG_DATA_END__ -->
   <!-- __OCCT_SCRIPT_START__ -->
   <script src="./libs/occt-import-js.js" onerror="window.__OCCT_LOAD_ERR=true"></script>
   <!-- __OCCT_SCRIPT_END__ -->
@@ -2115,7 +2116,10 @@
       document.getElementById('info-bbox').textContent = `尺寸: ${size.x.toFixed(1)} × ${size.y.toFixed(1)} × ${size.z.toFixed(1)} mm`;
     }
 
+    let modelLoadSeq = 0;
+
     function loadDemoAssembly() {
+      modelLoadSeq++;
       const parts = [];
       const addPart = (name, geom, rgb, pos = [0,0,0], rot = [0,0,0]) => {
         const g = geom.clone();
@@ -2142,6 +2146,83 @@
         addPart(`六角螺栓_M8_${i+1}`, new THREE.CylinderGeometry(5.5, 5.5, 18, 6), [0.85, 0.76, 0.51], [Math.cos(ang)*41, 15, Math.sin(ang)*41]);
       }
       finalizeLoadedModel('机械法兰轴承座装配体 (内置示例)', parts);
+    }
+
+    async function loadEggModel() {
+      const seq = ++modelLoadSeq;
+      const fallbackDemo = () => {
+        if (seq !== modelLoadSeq) return false;
+        loadDemoAssembly();
+        return false;
+      };
+      if (window.__EGG_LOAD_ERR || typeof window.__EGG_B64__ !== 'string' || !window.__EGG_B64__ || typeof DecompressionStream !== 'function') {
+        return fallbackDemo();
+      }
+      try {
+        const binStr = atob(window.__EGG_B64__);
+        const gzBytes = new Uint8Array(binStr.length);
+        for (let i = 0; i < binStr.length; i++) gzBytes[i] = binStr.charCodeAt(i);
+        const ds = new DecompressionStream('gzip');
+        const buf = await new Response(new Blob([gzBytes]).stream().pipeThrough(ds)).arrayBuffer();
+        if (seq !== modelLoadSeq) return false;
+
+        if (buf.byteLength < 36) throw new Error('header truncated');
+        const dv = new DataView(buf);
+        const magic = String.fromCharCode(dv.getUint8(0), dv.getUint8(1), dv.getUint8(2), dv.getUint8(3));
+        if (magic !== 'EGG1') throw new Error(`bad magic: ${magic}`);
+        const nv = dv.getUint32(4, true);
+        const nf = dv.getUint32(8, true);
+        if (!(nv > 0 && nv < 1e6 && nf > 0 && nf < 1e6)) throw new Error(`invalid counts: nv=${nv}, nf=${nf}`);
+        const expectedLen = 36 + nv * 6 + nf * 6;
+        if (buf.byteLength !== expectedLen) throw new Error(`length mismatch: got ${buf.byteLength}, expect ${expectedLen}`);
+
+        const minX = dv.getFloat32(12, true), minY = dv.getFloat32(16, true), minZ = dv.getFloat32(20, true);
+        const maxX = dv.getFloat32(24, true), maxY = dv.getFloat32(28, true), maxZ = dv.getFloat32(32, true);
+        if (![minX, minY, minZ, maxX, maxY, maxZ].every(Number.isFinite)) throw new Error('non-finite bbox');
+        if (!(maxX > minX && maxY > minY && maxZ > minZ)) throw new Error('invalid bbox range');
+
+        const spanX = maxX - minX, spanY = maxY - minY, spanZ = maxZ - minZ;
+        const positions = new Float32Array(nv * 3);
+        let off = 36;
+        for (let i = 0; i < nv; i++) {
+          const x = minX + (dv.getUint16(off, true) / 65535) * spanX;
+          const y = minY + (dv.getUint16(off + 2, true) / 65535) * spanY;
+          const z = minZ + (dv.getUint16(off + 4, true) / 65535) * spanZ;
+          // (x, y, z) -> (-x, z, y) 正常旋转（det = +1）：原始 z 变楼高 y，招牌朝向查看器 +z 供默认 iso 视角正读
+          const o = i * 3;
+          positions[o] = -x;
+          positions[o + 1] = z;
+          positions[o + 2] = y;
+          off += 6;
+        }
+
+        const indices = new Uint16Array(nf * 3);
+        for (let i = 0; i < nf * 3; i++) {
+          const idx = dv.getUint16(off, true);
+          if (idx >= nv) throw new Error(`index out of bounds: ${idx} >= ${nv}`);
+          indices[i] = idx;
+          off += 2;
+        }
+
+        const rawGeom = new THREE.BufferGeometry();
+        rawGeom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        rawGeom.setIndex(new THREE.BufferAttribute(indices, 1));
+        const geometry = rawGeom.toNonIndexed();
+        rawGeom.dispose();
+        geometry.computeVertexNormals();
+
+        if (seq !== modelLoadSeq) {
+          geometry.dispose();
+          return false;
+        }
+        finalizeLoadedModel('Stormbase 6号楼 (默认彩蛋)', [
+          { name: 'Stormbase 6号楼', geometry, color: [0.18, 0.62, 0.52], brepFaces: null }
+        ]);
+        return true;
+      } catch (err) {
+        console.warn('[EGG] load failed, fallback to demo:', err);
+        return fallbackDemo();
+      }
     }
 
     async function ensureOcct() {
@@ -2342,6 +2423,7 @@
     }
 
     async function loadStepFile(file, opts = {}) {
+      modelLoadSeq++;
       const overlay = document.getElementById('loading-overlay');
       const loadTxt = document.getElementById('loading-text');
       const tStart = performance.now();
@@ -3796,6 +3878,7 @@
     }
 
     async function loadStepFromUrl(url, displayName, lanMeta = null) {
+      modelLoadSeq++;
       const overlay = document.getElementById('loading-overlay');
       const loadTxt = document.getElementById('loading-text');
       const t0 = performance.now();
@@ -4139,14 +4222,14 @@
         const safeRel = modelParam.replace(/^[/\\]+/, '').split('/').filter(s => s && s !== '..' && s !== '.').map(encodeURIComponent).join('/');
         const dispName = params.get('name') || modelParam.split('/').pop() || 'model.step';
         const ok = safeRel ? await loadStepFromUrl(`./models/${safeRel}`, dispName) : false;
-        if (!ok) loadDemoAssembly();
+        if (!ok) await loadEggModel();
       } else if (urlParam) {
         probeLanLibrary();
         const rawName = params.get('name') || decodeURIComponent((urlParam.split('?')[0].split('/').pop() || 'model.step'));
         const ok = await loadStepFromUrl(urlParam, rawName);
-        if (!ok) loadDemoAssembly();
+        if (!ok) await loadEggModel();
       } else {
-        loadDemoAssembly();
+        await loadEggModel();
         const lanOk = await probeLanLibrary();
         if (lanOk && !fromClip) {
           openLibModal();

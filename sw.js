@@ -1,8 +1,9 @@
-const CACHE_NAME = 'step-viewer-pwa-v14';
+const CACHE_NAME = 'step-viewer-pwa-v15';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
+  './egg-data.js',
   './libs/three.module.js',
   './libs/OrbitControls.js',
   './libs/occt-import-js.js',
