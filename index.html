@@ -2215,7 +2215,7 @@
           geometry.dispose();
           return false;
         }
-        finalizeLoadedModel('Stormbase 6号楼 (默认彩蛋)', [
+        finalizeLoadedModel('Stormbase 6号楼 (彩蛋)', [
           { name: 'Stormbase 6号楼', geometry, color: [0.18, 0.62, 0.52], brepFaces: null }
         ]);
         return true;
@@ -3426,7 +3426,28 @@
     // ---------- 事件绑定 ----------
     document.getElementById('btn-upload').onclick = () => document.getElementById('file-input').click();
     document.getElementById('file-input').onchange = e => { if (e.target.files[0]) { lanState.activeModel = null; loadStepFile(e.target.files[0]); } e.target.value = ''; };
-    document.getElementById('btn-demo').onclick = () => { lanState.activeModel = null; loadDemoAssembly(); };
+    // 「示例」连点三次触发彩蛋：前两次正常加载法兰示例，第三次（1.5 秒窗口内）加载 Stormbase
+    let demoClickCount = 0;
+    let demoClickTimer = null;
+    let demoMobileCloseTimer = null;
+    document.getElementById('btn-demo').onclick = () => {
+      lanState.activeModel = null;
+      demoClickCount++;
+      clearTimeout(demoClickTimer);
+      clearTimeout(demoMobileCloseTimer);
+      if (demoClickCount >= 3) {
+        demoClickCount = 0;
+        if (window.innerWidth <= 820) setMobileMoreOpen(false);
+        loadEggModel();
+        return;
+      }
+      loadDemoAssembly();
+      demoClickTimer = setTimeout(() => { demoClickCount = 0; }, 1500);
+      // 小屏延迟收起「更多」面板，给连点留出窗口；超时未连点再收起
+      if (window.innerWidth <= 820) {
+        demoMobileCloseTimer = setTimeout(() => setMobileMoreOpen(false), 1600);
+      }
+    };
 
     document.getElementById('sel-render-mode').onchange = e => { state.renderMode = e.target.value; refreshAllMaterials(); savePrefs(); };
     document.getElementById('sel-color-mode').onchange = e => { state.colorMode = e.target.value; refreshAllMaterials(); renderPartTree(); savePrefs(); };
@@ -3674,8 +3695,8 @@
       if (toolbarEl.classList.contains('mobile-more-open')) setMobileMoreOpen(false);
     });
 
-    // 小屏点击弹出面板里的示例/批注/截图按钮后自动收起面板
-    ['btn-demo', 'btn-pin', 'btn-shot'].forEach(id => {
+    // 小屏点击弹出面板里的批注/截图按钮后自动收起面板（示例按钮的收起由其连点逻辑延迟处理）
+    ['btn-pin', 'btn-shot'].forEach(id => {
       document.getElementById(id).addEventListener('click', () => {
         if (window.innerWidth <= 820) setMobileMoreOpen(false);
       });
@@ -4222,14 +4243,14 @@
         const safeRel = modelParam.replace(/^[/\\]+/, '').split('/').filter(s => s && s !== '..' && s !== '.').map(encodeURIComponent).join('/');
         const dispName = params.get('name') || modelParam.split('/').pop() || 'model.step';
         const ok = safeRel ? await loadStepFromUrl(`./models/${safeRel}`, dispName) : false;
-        if (!ok) await loadEggModel();
+        if (!ok) loadDemoAssembly();
       } else if (urlParam) {
         probeLanLibrary();
         const rawName = params.get('name') || decodeURIComponent((urlParam.split('?')[0].split('/').pop() || 'model.step'));
         const ok = await loadStepFromUrl(urlParam, rawName);
-        if (!ok) await loadEggModel();
+        if (!ok) loadDemoAssembly();
       } else {
-        await loadEggModel();
+        loadDemoAssembly();
         const lanOk = await probeLanLibrary();
         if (lanOk && !fromClip) {
           openLibModal();
